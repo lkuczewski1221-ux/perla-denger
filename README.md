@@ -110,13 +110,14 @@ Kampania podzielona jest na **7 Rozdziałów po 5 poziomów (łącznie 35 poziom
    - **Skarb:** *Złoty Puchar Perły*.
 - **Tryb Freeplay (Arena Treningowa / Sandbox):** zamknięta jednowidokowa arena (`32×18`) z 6 asymetrycznymi platformami, nieskończonym spawnem wrogów (limit 11), okresowymi Snakami/amunicją, wszystkimi 7 broniami, Skrzydłami, Tarczą, 2 Czarnymi Szczurami oraz **Kocimiętką na żądanie** (klawisz `C` lub przycisk na HUD).
 
-### Arsenał (6 broni)
+### Arsenał (7 broni)
 1. **M1911** — pistolet półautomatyczny, 18 dmg, nielimitowana amunicja (`∞`).
-2. **Revolver** — 45 dmg, przebija jednego słabego wroga na wylot, mocny odrzut.
-3. **Shotgun** — 5 śrucin w stożku (po 14 dmg każda), przeładowanie 0.75 s.
-4. **AK-47** — klasyczny automat na chrupki (20 dmg, stabilna szybkostrzelność).
-5. **Minigun** — 10 dmg/pocisk, ekstremalna szybkostrzelność (0.05 s), czas rozkręcania lufy 0.35 s, odrzut do tyłu.
-6. **RPG** — rakieta z dymnym śladem, 95 dmg obszarowo, niszczy pęknięte ściany (`B`), rani również Perłę z bliska.
+2. **Revolver** — 45 dmg, przebija jednego słabego wroga na wylot (ulepszenie: 3 wrogów naraz), mocny odrzut.
+3. **Shotgun** — 5 śrucin w stożku (ulepszenie: 7 śrucin + większy zasięg), przeładowanie 0.75 s.
+4. **AK-47** — klasyczny automat na chrupki (20 dmg, ulepszenie: Złoty Magazynek +50% i szybszy ogień).
+5. **Minigun** — 10 dmg/pocisk, ekstremalna szybkostrzelność (0.05 s), ulepszenie: Turbo Silnik (brak rozkręcania).
+6. **RPG** — rakieta z dymnym śladem, 95 dmg obszarowo, niszczy pęknięte ściany (`B`), ulepszenie: system namierzania.
+7. **Flamethrower (sekret)** — nielimitowany stożek ognia + podpalenie DoT (ulepszenie: Niebieski Płomień).
 
 ### Poziomy trudności
 - **Łatwy (`0.75x`)** — mniejsze obrażenia i HP bossów, +30% czasu reakcji pułapek, dodatkowe zapasy, pełne podpowiedzi pułapek.
@@ -129,37 +130,43 @@ Kampania podzielona jest na **7 Rozdziałów po 5 poziomów (łącznie 35 poziom
 
 ```text
 perla-denger/
-├── index.html                           # Główny widok, canvas 1024x576, menu, pauza, pomoc
+├── index.html                           # Główny widok, canvas 1024x576, menu, pauza, pomoc, wyniki
 ├── style.css                            # Układ pełnoekranowy 16:9, style retro i CRT
-├── README.md                            # Dokumentacja projektu i dziennik sesji
-├── per_a_dangerous_game_specification.md# Specyfikacja bazowa gry
-├── gemini-code-1798233880339.md         # Specyfikacja rozszerzenia (Sesja 2)
-├── PXL_20261225_135441778.jpg           # Oryginalne zdjęcie Perły
+├── GRAJ_PERLA.bat                       # Uruchamiacz Windows (kliknij 2× i graj bez Pythona!)
+├── README.md                            # Dokumentacja projektu i pełny dziennik zmian
+├── .gitignore                           # Wykluczenia dla czystego repozytorium GitHub Pages
 ├── assets/
-│   ├── perla.png                        # Wycięty sprite Perły (PNG z przezroczystym tłem)
-│   └── sprites/                         # 33 sprite'y i kafelki 16-bit Amiga (PNG)
+│   ├── perla.png                        # Wycięty sprite Perły (prawdziwe zdjęcie, PNG)
+│   ├── welma.png                        # Wycięty sprite Królika Welmy — Gracz 2 (PNG)
+│   ├── box.png                          # Wycięte pudełko ochronne/transportowe (PNG)
+│   └── sprites/                         # 64 sprite'y i kafelki 16-bit Amiga (PNG)
 ├── tools/
+│   ├── win_server.ps1                   # Wbudowany serwer HTTP dla Windows (PowerShell .NET)
 │   └── process_sprites.swift            # Narzędzie do usuwania tła #FF00FF i cięcia arkuszy
 └── src/
-    ├── assets.js                        # Centralny loader sprite'ów i kafelków z fallbackiem
-    ├── main.js                          # Pętla fixed-timestep 60 Hz, maszyna stanów, kolizje
-    ├── config.js                        # Stałe fizyki, broni, wrogów, bossów i trudności
-    ├── input.js                         # Obsługa klawiatury, myszy i scrolla
-    ├── camera.js                        # Kamera 2D (lookahead, clamp, blokada areny, shake)
-    ├── audio.js                         # Syntezator retro SFX (Web Audio API)
-    ├── weapons.js                       # Ekwipunek 6 broni i rysowanie sprite'ów broni
-    ├── bosses.js                        # 4 wielofazowi bossowie (Faza I / II, telegrafowanie)
+    ├── assets.js                        # Centralny loader 67 grafik PNG z fallbackiem
+    ├── main.js                          # Pętla fixed-timestep 60 Hz, Co-op 2P, maszyna stanów
+    ├── config.js                        # Stałe fizyki, broni, sklepu, wrogów, 14 bossów
+    ├── input.js                         # Sterowanie 1P + 2P (bez klawiatury numerycznej) + mysz
+    ├── camera.js                        # Kamera 2D (środek drużyny 2P, lookahead, blokada areny, shake)
+    ├── audio.js                         # Syntezator retro SFX + 11 motywów muzyki chiptune
+    ├── weapons.js                       # Ekwipunek 7 broni i 6 stałych ulepszeń ze Sklepu
+    ├── bosses.js                        # 7 bossów klasycznych + 7 Super Bossów + okna nieśmiertelności
     ├── entities/
-    │   ├── Player.js                    # Perła: ruch, wspinaczka, kucanie, rzuty, trucizna, animacje
-    │   ├── Enemy.js                     # Mysz, Ogórek oraz Pająk chodzący po ścianach/sufitach
-    │   ├── Projectile.js                # Pociski broni, rakiety, rzucane Koty-Bomby, trucizna, fale
-    │   └── Pickup.js                    # Karma, Ryba, Kocimiętka, Amunicja, Koszyk, Skrzynki broni, Skarby
+    │   ├── Player.js                    # Perła (P1) i Welma (P2): ruch, 2× skok, pudełka, czosnek, snaki
+    │   ├── Enemy.js                     # Mysz, Ogórek, Pająk, Mini-Nietoperz, Otyły Kot, Cebula, Czarny Szczur
+    │   ├── Projectile.js                # Pociski, czosnek, namierzane RPG, Koty-Bomby, Super Granaty, gaz
+    │   └── Pickup.js                    # Karma, Ryba, Kocimiętka, Tarcza, Skrzydła, Czosnek, Snaki, Skarby
     ├── world/
-    │   ├── Level.js                     # Parser map, kolizje, bramy aren bossów, tła parallax
+    │   ├── Level.js                     # Parser map, kolizje, pudełka ochronne/transportowe, tła parallax
     │   ├── Trap.js                      # Kolce naciskowe, zapadające się kafelki, toczący się Ogórek
-    │   └── maps.js                      # 4 rozbudowane mapy (116x22) z checkpointami i sekretami
+    │   └── maps.js                      # 35 poziomów kampanii (7 rozdziałów) + Freeplay Arena
     └── ui/
-        └── HUD.js                       # Pasek HP (z efektem trucizny), pasek 6 broni, pasek HP bossa
+        ├── HUD.js                       # HUD P1 + panel P2 Welmy, pasek 7 broni, pasek Super Bossa
+        ├── WorldMap.js                  # Mapa Świata w stylu Angry Birds (35 poziomów, gwiazdki)
+        ├── Cutscene.js                  # Pomijalne cutscenki Intro i Transport (PERŁA EXPRESS)
+        ├── Shop.js                      # Sklep Wiewiórki Kryski (PKT + Skarby)
+        └── Leaderboard.js               # Trwała Tablica Wyników TOP 10 (localStorage)
 ```
 
 ---
@@ -253,3 +260,15 @@ perla-denger/
 - **Nowy wróg Cebula (`OnionEnemy`), rzadka Amunicja Czosnkowa (`Q`/`M`) i Pudełka Ochronne (`S`/`↓`):** żrące chmury gazu łzawiącego (przed którymi chroni i leczy Pudełko), pociski czosnkowe zadające `3×` obrażeń i ogłuszające nietoperze/wampiry (Mini-Nietoperze, Nietoperz, Dracula, Zielone Widmo).
 - **35 Poziomów (7 Rozdziałów) i 7 Super Bossów co 5 poziom (`src/world/maps.js`, `src/bosses.js`):** Hrabia Dracula (5), Czarny Rycerz (10), Zielone Widmo (15), Gargamel &amp; Klakier (20), Kapitan Cutler (25), Elmer &amp; Tom (30), Król Donald Trump (35), wraz z 7 nowymi 16-bitowymi sprite'ami PNG (łącznie 62 zasoby graficzne), oknami nieśmiertelności bossów (`ODPORNY!`) i ulepszonym AI Czarnego Szczura (atakuje wszystkich wrogów naziemnych i bossów).
 - **Mapa Świata, Cutscenki, Sklep Wiewiórki i Tablica Wyników (`src/ui/WorldMap.js`, `Cutscene.js`, `Shop.js`, `Leaderboard.js`):** ilustrowana mapa 35 poziomów z gwiazdkami i animowanym pudełkiem transportowym, dwie pomijalne cutscenki, Sklep Wiewiórki (10 pozycji, w tym 6 stałych ulepszeń broni i Super Koci Granat za 1 Skarb), trwała Tablica Wyników TOP 10 (`localStorage`) oraz przygotowanie repozytorium Git pod GitHub Pages.
+
+### Sesja 8 — Uruchamiacz dla Windows bez instalacji Pythona (`GRAJ_PERLA.bat`)
+- **Zero-install launcher Windows (`GRAJ_PERLA.bat`, `tools/win_server.ps1`):** dodano dwuklikowy skrypt startowy dla Windows (CRLF) korzystający z wbudowanego w każdy Windows PowerShella (`.NET TcpListener`), który uruchamia lokalny serwer na stałym porcie `http://127.0.0.1:8765/` (zachowując zapisy `localStorage`), sam otwiera grę w przeglądarce, wykrywa podwójne uruchomienie i nie wymaga instalacji Pythona ani uprawnień administratora.
+- **Ikona karty przeglądarki (`index.html`):** podpięto `assets/perla.png` jako `favicon`.
+
+### Sesja 9 — Pełna aktualizacja 26 grafik 16-bit Amiga (wg `dane/prompty_do_grafik_per_a_dangerous.md`)
+- **4 nowe sprite'y wygenerowane i podpięte do gry:**
+  - Wiewiórka sprzedawca (`assets/sprites/npc_squirrel.png`) za ladą w `src/ui/Shop.js`.
+  - Super Koci Granat (`assets/sprites/super_cat_bomb.png`) w `src/entities/Projectile.js`.
+  - Amunicja Czosnkowa (`assets/sprites/pickup_garlic.png`) oraz Snak Nieśmiertelności (`assets/sprites/pickup_invinc_snack.png`) w `src/entities/Pickup.js`.
+- **22 sprite'y zastąpione pełnym pixel-artem 16-bit Amiga (wycięte z tła `#FF00FF`):** Czarny Szczur, Mysz, Ogórek, Mini-Ogórek, Gigantyczny Ogórek, Pająk, Plucie trucizną, Mini-Nietoperz, Otyły Kot, Cebula, wszystkie 7 broni (`M1911`–`Flamethrower`), Tarcza, Skrzydła, Snak losowy oraz kafelki Wielkiego Miasta (`tile_city.png`, `cracked_city.png`) — przy zachowaniu prawdziwych zdjęć Perły, Welmy i pudełka.
+- **Poprawki narzędzi i loadera (`src/assets.js`, `tools/process_sprites.swift`):** dodano `perla` do manifestu `SPRITE_MANIFEST` (widoczna na pudełku na Mapie Świata i w cutscenkach), rozszerzono `process_sprites.swift` o tryb `tile_pair` i zweryfikowano wszystkie **67 zasobów PNG** oraz osiągalność **35 poziomów**.
