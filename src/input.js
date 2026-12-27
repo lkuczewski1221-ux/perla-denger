@@ -195,7 +195,7 @@ export class InputHandler {
       get shootHeld() { return self.isDown('KeyL'); },
       get aimWithMouse() { return false; },
       get mouse() { return self.mouse; },
-      consumeShoot() { return self.consumePress('ShiftRight') || self.consumePress('KeyL'); },
+      consumeShoot() { return self.consumePress('KeyL'); },
       get bombHeld() { return self.isDown('Enter') || self.isDown('KeyK'); },
       consumeBombStart() {
         return (self.consumePress('Enter') || self.consumePress('KeyK')) ? 'key' : null;
