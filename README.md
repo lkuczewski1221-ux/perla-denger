@@ -6,7 +6,14 @@
 
 ## Uruchomienie gry
 
-Gra używa natywnych modułów ES (`type="module"`), dlatego należy uruchomić ją przez prosty lokalny serwer HTTP w katalogu gry (lub bezpośrednio z GitHub Pages):
+### Windows (najprościej — ZERO instalacji, bez Pythona!)
+Wystarczy **kliknąć dwa razy plik [`GRAJ_PERLA.bat`](GRAJ_PERLA.bat)**.
+- **Nie trzeba instalować Pythona, Node.js ani żadnych dodatkowych programów** — skrypt korzysta z wbudowanego w każdy Windows PowerShell (`tools/win_server.ps1`), uruchamia lokalny serwer na `http://127.0.0.1:8765/` i sam otwiera grę w przeglądarce.
+- Możesz zrobić dziecku **skrót na Pulpicie** do `GRAJ_PERLA.bat` (Prawy przycisk myszy → *Wyślij do → Pulpit (utwórz skrót)*).
+- **Wskazówka:** podczas gry nie zamykaj czarnego okna w tle (zamknij je dopiero po zakończeniu zabawy).
+
+### macOS / Linux (lub ręcznie)
+Gra używa natywnych modułów ES (`type="module"`), dlatego można ją uruchomić lokalnym serwerem HTTP (lub bezpośrednio z **GitHub Pages** — wtedy nie trzeba nic uruchamiać lokalnie!):
 
 ```bash
 python3 -m http.server 8000
