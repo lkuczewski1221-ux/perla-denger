@@ -232,6 +232,31 @@ for job in jobs {
         }
     } else if job.mode == "sprite", let outPath = job.output, let outW = job.width, let outH = job.height {
         extractSprite(from: cg, outW: outW, outH: outH, outputPath: outPath)
+    } else if job.mode == "tile_pair", let cols = job.cols, let rows = job.rows, let cells = job.cells {
+        let cellW = cg.width / cols
+        let cellH = cg.height / rows
+        for cell in cells {
+            let rect = CGRect(x: cell.col * cellW, y: cell.row * cellH, width: cellW, height: cellH)
+            if let sub = cg.cropping(to: rect) {
+                let side = min(sub.width, sub.height)
+                let sq = CGRect(x: (sub.width - side) / 2, y: (sub.height - side) / 2, width: side, height: side)
+                guard let cropped = sub.cropping(to: sq) else { continue }
+                guard let outCtx = CGContext(
+                    data: nil,
+                    width: cell.width,
+                    height: cell.height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: cell.width * 4,
+                    space: colorSpace,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                ) else { continue }
+                outCtx.interpolationQuality = .medium
+                outCtx.draw(cropped, in: CGRect(x: 0, y: 0, width: cell.width, height: cell.height))
+                if let finalImg = outCtx.makeImage(), savePNG(image: finalImg, path: cell.output) {
+                    print("TILE OK: \(cell.output) (\(cell.width)x\(cell.height))")
+                }
+            }
+        }
     } else if job.mode == "sheet", let cols = job.cols, let rows = job.rows, let cells = job.cells {
         let cellW = cg.width / cols
         let cellH = cg.height / rows

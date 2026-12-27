@@ -293,6 +293,11 @@ export class Pickup {
         ctx.beginPath();
         ctx.arc(x + 11, py + 11, 14 + Math.sin(time * 7) * 2, 0, Math.PI * 2);
         ctx.fill();
+        const sp = getSprite('pickup_garlic');
+        if (sp) {
+          ctx.drawImage(sp, x - 4, py - 4, 30, 30);
+          break;
+        }
         ctx.fillStyle = '#f8f0fc';
         ctx.beginPath();
         ctx.arc(x + 11, py + 13, 8, 0, Math.PI * 2);
@@ -313,6 +318,11 @@ export class Pickup {
         ctx.beginPath();
         ctx.arc(x + 11, py + 11, 15 + Math.sin(time * 8) * 2.5, 0, Math.PI * 2);
         ctx.fill();
+        const sp = getSprite('pickup_invinc_snack');
+        if (sp) {
+          ctx.drawImage(sp, x - 4, py - 4, 30, 30);
+          break;
+        }
         ctx.fillStyle = '#ffd43b';
         ctx.beginPath();
         ctx.moveTo(x + 11, py + 2);

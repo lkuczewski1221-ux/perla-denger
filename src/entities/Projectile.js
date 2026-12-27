@@ -480,11 +480,11 @@ export class CatBomb {
       ctx.fill();
     }
 
-    const sprite = getSprite('cat_bomb');
+    const sprite = getSprite(this.isSuper ? 'super_cat_bomb' : 'cat_bomb') || getSprite('cat_bomb');
     if (sprite) {
       if (urgent) ctx.filter = 'brightness(1.5) sepia(1) saturate(5) hue-rotate(-30deg)';
-      else if (this.isSuper) ctx.filter = 'saturate(1.7) drop-shadow(0 0 6px #ffd43b)';
-      const sz = this.isSuper ? 32 : 26;
+      else if (this.isSuper) ctx.filter = 'drop-shadow(0 0 6px #ffd43b)';
+      const sz = this.isSuper ? 34 : 26;
       ctx.drawImage(sprite, -sz / 2, -sz / 2 - 2, sz, sz);
       ctx.filter = 'none';
     } else {

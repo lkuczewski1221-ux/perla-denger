@@ -1,9 +1,11 @@
 // Central 16-bit sprite & tile asset loader with graceful fallback
 
 const SPRITE_MANIFEST = {
-  // Heroes & Real Photos
+  // Heroes, NPCs & Real Photos
+  perla: 'assets/perla.png',
   welma: 'assets/welma.png',
   box: 'assets/box.png',
+  npc_squirrel: 'assets/sprites/npc_squirrel.png',
 
   // Enemies, Allies & Hazards
   mouse: 'assets/sprites/mouse.png',
@@ -49,7 +51,10 @@ const SPRITE_MANIFEST = {
   pickup_shield: 'assets/sprites/pickup_shield.png',
   pickup_wings: 'assets/sprites/pickup_wings.png',
   pickup_snack: 'assets/sprites/pickup_snack.png',
+  pickup_garlic: 'assets/sprites/pickup_garlic.png',
+  pickup_invinc_snack: 'assets/sprites/pickup_invinc_snack.png',
   cat_bomb: 'assets/sprites/cat_bomb.png',
+  super_cat_bomb: 'assets/sprites/super_cat_bomb.png',
   checkpoint_bed: 'assets/sprites/checkpoint_bed.png',
 
   // Treasures (all 7!)

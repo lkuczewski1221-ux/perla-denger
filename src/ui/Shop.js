@@ -1,6 +1,7 @@
 // Squirrel Shop UI ("Sklep Wiewiórki") — Between Levels & From World Map
 import { SHOP_CATALOG, VIEWPORT } from '../config.js';
 import { audio } from '../audio.js';
+import { getSprite } from '../assets.js';
 
 const SQUIRREL_QUIPS = [
   '„Hej Perła! Świeży czosnek prosto na Draculę!”',
@@ -205,67 +206,67 @@ export class SquirrelShopUI {
       ctx.fillText(quip, x + 18, y + 44);
     }
 
-    // Pixel-art Animated Squirrel behind counter!
-    const bob = Math.sin(this.time * 4.5) * 4;
+    // 16-bit Amiga Squirrel Shopkeeper sprite (with gentle bobbing + procedural fallback)
+    const bob = Math.sin(this.time * 4.5) * 3.5;
     const sx = x + w / 2;
     const sy = y + 165 + bob;
+    const sqSprite = getSprite('npc_squirrel');
 
-    // Bushy waving tail
-    const tailWag = Math.sin(this.time * 6) * 8;
-    ctx.fillStyle = '#c2541a';
-    ctx.beginPath();
-    ctx.ellipse(sx - 44, sy + 4 + tailWag * 0.4, 26, 42, -0.35, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e87d35';
-    ctx.beginPath();
-    ctx.ellipse(sx - 40, sy - 4 + tailWag * 0.4, 14, 24, -0.35, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Body & Belly
-    ctx.fillStyle = '#d96b27';
-    ctx.fillRect(sx - 24, sy - 10, 48, 56);
-    ctx.fillStyle = '#ffe8cc';
-    ctx.fillRect(sx - 14, sy + 6, 28, 36);
-
-    // Head & Pointed Ears
-    ctx.fillStyle = '#e87d35';
-    ctx.fillRect(sx - 26, sy - 50, 52, 44);
-    ctx.fillRect(sx - 24, sy - 66, 14, 18);
-    ctx.fillRect(sx + 10, sy - 66, 14, 18);
-    ctx.fillStyle = '#faa2c1';
-    ctx.fillRect(sx - 20, sy - 61, 6, 10);
-    ctx.fillRect(sx + 14, sy - 61, 6, 10);
-
-    // Eyes (occasional blink!)
-    const blinking = Math.sin(this.time * 1.4) > 0.94;
-    ctx.fillStyle = '#111';
-    if (blinking) {
-      ctx.fillRect(sx - 14, sy - 32, 10, 3);
-      ctx.fillRect(sx + 4, sy - 32, 10, 3);
+    if (sqSprite) {
+      ctx.drawImage(sqSprite, x + 28, y + 88 + bob, 194, 194);
     } else {
-      ctx.fillRect(sx - 14, sy - 36, 9, 10);
-      ctx.fillRect(sx + 5, sy - 36, 9, 10);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(sx - 12, sy - 34, 3, 3);
-      ctx.fillRect(sx + 7, sy - 34, 3, 3);
-    }
-    // Cute buck teeth & nose
-    ctx.fillStyle = '#2b2d42';
-    ctx.fillRect(sx - 4, sy - 23, 8, 5);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(sx - 4, sy - 16, 4, 6);
-    ctx.fillRect(sx + 1, sy - 16, 4, 6);
+      // Fallback procedural squirrel behind wooden counter
+      const tailWag = Math.sin(this.time * 6) * 8;
+      ctx.fillStyle = '#c2541a';
+      ctx.beginPath();
+      ctx.ellipse(sx - 44, sy + 4 + tailWag * 0.4, 26, 42, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e87d35';
+      ctx.beginPath();
+      ctx.ellipse(sx - 40, sy - 4 + tailWag * 0.4, 14, 24, -0.35, 0, Math.PI * 2);
+      ctx.fill();
 
-    // Wooden Shop Counter
-    ctx.fillStyle = '#8b5a2b';
-    ctx.fillRect(x + 10, y + 216, w - 20, 22);
-    ctx.fillStyle = '#5c3a1d';
-    ctx.fillRect(x + 14, y + 238, w - 28, 54);
-    ctx.fillStyle = '#ffd43b';
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('ORZECHOWE OKAZJE', x + w / 2, y + 268);
-    ctx.textAlign = 'left';
+      ctx.fillStyle = '#d96b27';
+      ctx.fillRect(sx - 24, sy - 10, 48, 56);
+      ctx.fillStyle = '#ffe8cc';
+      ctx.fillRect(sx - 14, sy + 6, 28, 36);
+
+      ctx.fillStyle = '#e87d35';
+      ctx.fillRect(sx - 26, sy - 50, 52, 44);
+      ctx.fillRect(sx - 24, sy - 66, 14, 18);
+      ctx.fillRect(sx + 10, sy - 66, 14, 18);
+      ctx.fillStyle = '#faa2c1';
+      ctx.fillRect(sx - 20, sy - 61, 6, 10);
+      ctx.fillRect(sx + 14, sy - 61, 6, 10);
+
+      const blinking = Math.sin(this.time * 1.4) > 0.94;
+      ctx.fillStyle = '#111';
+      if (blinking) {
+        ctx.fillRect(sx - 14, sy - 32, 10, 3);
+        ctx.fillRect(sx + 4, sy - 32, 10, 3);
+      } else {
+        ctx.fillRect(sx - 14, sy - 36, 9, 10);
+        ctx.fillRect(sx + 5, sy - 36, 9, 10);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(sx - 12, sy - 34, 3, 3);
+        ctx.fillRect(sx + 7, sy - 34, 3, 3);
+      }
+      ctx.fillStyle = '#2b2d42';
+      ctx.fillRect(sx - 4, sy - 23, 8, 5);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(sx - 4, sy - 16, 4, 6);
+      ctx.fillRect(sx + 1, sy - 16, 4, 6);
+
+      ctx.fillStyle = '#8b5a2b';
+      ctx.fillRect(x + 10, y + 216, w - 20, 22);
+      ctx.fillStyle = '#5c3a1d';
+      ctx.fillRect(x + 14, y + 238, w - 28, 54);
+      ctx.fillStyle = '#ffd43b';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ORZECHOWE OKAZJE', x + w / 2, y + 268);
+      ctx.textAlign = 'left';
+    }
 
     // Current Team Bag Summary
     ctx.fillStyle = '#e5dbff';
