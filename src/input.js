@@ -139,8 +139,16 @@ export class InputHandler {
       get down() { return self.isDown('KeyS') || (!isCoop && self.isDown('ArrowDown')); },
       consumeDown() { return self.consumePress('KeyS') || (!isCoop && self.consumePress('ArrowDown')); },
       get sprint() { return self.isDown('ShiftLeft') || (!isCoop && self.isDown('ShiftRight')); },
-      get jumpHeld() { return self.isDown('KeyW'); },
-      consumeJump() { return self.consumePress('Space'); },
+      get jumpHeld() {
+        return self.isDown('Space') || self.isDown('KeyW') || (!isCoop && self.isDown('ArrowUp'));
+      },
+      consumeJump() {
+        const sp = self.consumePress('Space');
+        const up = self.consumePress('KeyW') || (!isCoop && self.consumePress('ArrowUp'));
+        if (sp) return 'space';
+        if (up) return 'up';
+        return false;
+      },
       get shootHeld() { return self.isDown('KeyF') || self.mouse.left; },
       get aimWithMouse() { return self.mouse.left || self.mouse.leftQueued; },
       get mouse() { return self.mouse; },

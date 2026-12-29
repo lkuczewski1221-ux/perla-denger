@@ -35,6 +35,7 @@ export class Player {
     this.onGround = false;
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
+    this.jumpBufferSource = null;
     this.onWall = 0;
     this.climbing = false;
     this.crouching = false;
@@ -374,8 +375,10 @@ export class Player {
       this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
     }
 
-    if (input.consumeJump()) {
+    const jumpReq = input.consumeJump();
+    if (jumpReq) {
       this.jumpBufferTimer = 0.1;
+      this.jumpBufferSource = jumpReq;
     } else {
       this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
     }
@@ -403,18 +406,23 @@ export class Player {
     if (this.jumpBufferTimer > 0) {
       const catnipJump = this.hasCatnip ? CATNIP_CONFIG.jumpMult : 1;
       if (this.climbing && this.onWall !== 0) {
-        this.vy = PLAYER_CONFIG.wallJumpVy * catnipJump;
-        this.vx = -this.onWall * PLAYER_CONFIG.wallJumpVx;
-        this.recoilVx = -this.onWall * 110;
-        this.facing = -this.onWall;
-        this.climbing = false;
-        this.onGround = false;
-        this.jumpBufferTimer = 0;
-        this.coyoteTimer = 0;
-        this.squashX = 0.85;
-        this.squashY = 1.15;
-        world.spawnParticles(this.x + this.w / 2, this.y + this.h / 2, '#d0d7e6', 6, 95);
-        audio.wallJump();
+        // Pressing W near a wall climbs smoothly instead of bouncing away; Space triggers Wall-Jump!
+        if (this.jumpBufferSource === 'up') {
+          this.jumpBufferTimer = 0;
+        } else {
+          this.vy = PLAYER_CONFIG.wallJumpVy * catnipJump;
+          this.vx = -this.onWall * PLAYER_CONFIG.wallJumpVx;
+          this.recoilVx = -this.onWall * 110;
+          this.facing = -this.onWall;
+          this.climbing = false;
+          this.onGround = false;
+          this.jumpBufferTimer = 0;
+          this.coyoteTimer = 0;
+          this.squashX = 0.85;
+          this.squashY = 1.15;
+          world.spawnParticles(this.x + this.w / 2, this.y + this.h / 2, '#d0d7e6', 6, 95);
+          audio.wallJump();
+        }
       } else if (this.coyoteTimer > 0) {
         this.vy = PLAYER_CONFIG.jumpVelocity * this.jumpMult * catnipJump;
         this.onGround = false;

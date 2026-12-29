@@ -29,10 +29,10 @@ Następnie otwórz w przeglądarce: `http://localhost:8000`
 | Akcja | Klawisz / Mysz |
 | :--- | :--- |
 | Ruch w lewo / w prawo | `A` / `D` *(w 1P także `←` / `→`)* |
-| Wspinaczka po ścianach / Lot | `W` |
+| Wspinaczka po ścianach / Lot | `W` *(w 1P także `↑`)* |
 | Kucanie / **Ukrycie w Pudełku** | `S` |
 | Sprint | `Lewy Shift` |
-| Skok / Wall-Jump / Lot (ze Skrzydłami) | `Spacja` |
+| Skok / Wall-Jump / Lot (ze Skrzydłami) | `W` lub `Spacja` *(Wall-Jump: `Spacja`, w 1P także `↑`)* |
 | Strzał (celowanie myszą przy LPM) | `F` lub `LPM` |
 | Zmiana broni (7 slotów) | `1`–`7` lub rolka myszy (`Scroll`) |
 | Rzut Kotem-Bombą / Super Granatem | `G` lub `PPM` (przytrzymaj = mocniejszy rzut) |
@@ -272,3 +272,7 @@ perla-denger/
   - Amunicja Czosnkowa (`assets/sprites/pickup_garlic.png`) oraz Snak Nieśmiertelności (`assets/sprites/pickup_invinc_snack.png`) w `src/entities/Pickup.js`.
 - **22 sprite'y zastąpione pełnym pixel-artem 16-bit Amiga (wycięte z tła `#FF00FF`):** Czarny Szczur, Mysz, Ogórek, Mini-Ogórek, Gigantyczny Ogórek, Pająk, Plucie trucizną, Mini-Nietoperz, Otyły Kot, Cebula, wszystkie 7 broni (`M1911`–`Flamethrower`), Tarcza, Skrzydła, Snak losowy oraz kafelki Wielkiego Miasta (`tile_city.png`, `cracked_city.png`) — przy zachowaniu prawdziwych zdjęć Perły, Welmy i pudełka.
 - **Poprawki narzędzi i loadera (`src/assets.js`, `tools/process_sprites.swift`):** dodano `perla` do manifestu `SPRITE_MANIFEST` (widoczna na pudełku na Mapie Świata i w cutscenkach), rozszerzono `process_sprites.swift` o tryb `tile_pair` i zweryfikowano wszystkie **67 zasobów PNG** oraz osiągalność **35 poziomów**.
+
+### Sesja 10 — Sterowanie Perły: skok również pod klawiszem `W`
+- **Skok pod `W` i `Spacja` (`src/input.js`, `src/entities/Player.js`):** Perła skacze teraz zarówno po naciśnięciu **`W`**, jak i **`Spacji`** (a w trybie 1P również strzałką **`↑`**). Przy ścianie `W` płynnie wspina Perłę w górę bez przypadkowego odbijania się, natomiast `Spacja` na ścianie wykonuje Wall-Jump. Poprawiono też `jumpHeld`, aby obie kombinacje (`W` i `Spacja`) obsługiwały lot ze Skrzydłami.
+- **Dokumentacja (`index.html`, `README.md`):** zaktualizowano ekran pomocy (`H`) oraz tabelę sterowania i dziennik zmian.
