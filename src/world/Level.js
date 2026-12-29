@@ -12,7 +12,14 @@ import {
   SpiderEnemy,
 } from '../entities/Enemy.js';
 import { Pickup } from '../entities/Pickup.js';
-import { CrumblingTile, RollingGiantCucumber, SpikeTrap } from './Trap.js';
+import {
+  CrumblingTile,
+  LavaPool,
+  MovingPlatform,
+  RollingGiantCucumber,
+  SpikeTrap,
+  SpringPad,
+} from './Trap.js';
 
 const WEAPON_CHAR_MAP = {
   '2': 'revolver',
@@ -36,6 +43,9 @@ export class Level {
     this.crumblingTiles = [];
     this.spikes = [];
     this.boulders = [];
+    this.springs = [];
+    this.movingPlatforms = [];
+    this.lavaPools = [];
     this.enemies = [];
     this.allies = [];
     this.pickups = [];
@@ -54,6 +64,7 @@ export class Level {
 
     this._parseGrid();
     this._initBoulders();
+    this._initMovingPlatforms();
     this._initBoss();
   }
 
@@ -85,6 +96,10 @@ export class Level {
             this.pickups.push(this.treasure);
           } else if (ch === '^') {
             this.spikes.push(new SpikeTrap(c, r));
+          } else if (ch === 'J') {
+            this.springs.push(new SpringPad(c, r));
+          } else if (ch === 'L') {
+            this.lavaPools.push(new LavaPool(c, r));
           } else if (ch === 'm') {
             this.enemies.push(new MouseEnemy(wx, wy));
           } else if (ch === 'g') {
@@ -149,6 +164,12 @@ export class Level {
       this.boulders.push(
         new RollingGiantCucumber(spawnX, spawnY, b.dir, tripwireX, minY, maxY)
       );
+    }
+  }
+
+  _initMovingPlatforms() {
+    for (const mp of this.mapData.movingPlatforms || []) {
+      this.movingPlatforms.push(new MovingPlatform(mp));
     }
   }
 
@@ -317,6 +338,15 @@ export class Level {
   updateTraps(dt, player, world) {
     for (const ct of this.crumblingTiles) {
       ct.update(dt, this, world);
+    }
+    for (const mp of this.movingPlatforms) {
+      mp.update(dt, player);
+    }
+    for (const spr of this.springs) {
+      spr.update(dt, player, world);
+    }
+    for (const lava of this.lavaPools) {
+      lava.update(dt, player, world);
     }
     for (const sp of this.spikes) {
       sp.update(dt, player, this.difficulty, world);
@@ -700,7 +730,16 @@ export class Level {
       ctx.restore();
     }
 
-    // Spikes & Giant Rolling Cucumbers
+    // Lava Pools, Moving Platforms, Trampolines, Spikes & Giant Rolling Cucumbers
+    for (const lava of this.lavaPools) {
+      lava.render(ctx);
+    }
+    for (const mp of this.movingPlatforms) {
+      mp.render(ctx);
+    }
+    for (const spr of this.springs) {
+      spr.render(ctx);
+    }
     for (const sp of this.spikes) {
       sp.render(ctx, this.difficulty);
     }

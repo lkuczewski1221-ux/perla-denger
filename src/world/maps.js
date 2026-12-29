@@ -87,6 +87,9 @@ export function buildFreeplayMap() {
   b.set(26, 11, 'k');
   b.set(11, 16, 'H'); // Protective Cardboard Box!
   b.set(20, 16, 'u'); // Rare Garlic Ammo!
+  b.set(2, 16, 'J');  // Bouncy Trampoline!
+  b.set(28, 16, 'L'); // Small bubbling Lava Pool (try jumping in to see Cheerful Ghost!)
+  b.set(29, 16, 'L');
 
   return {
     id: -1,
@@ -109,6 +112,10 @@ export function buildFreeplayMap() {
     },
     grid: b.toStrings(),
     boulders: [],
+    movingPlatforms: [
+      { startCol: 9, startRow: 10, endCol: 12, endRow: 10, widthTiles: 2, speed: 1.5, phase: 0 },
+      { startCol: 20, startRow: 10, endCol: 23, endRow: 10, widthTiles: 2, speed: 1.5, phase: 3.14 },
+    ],
     bossArena: null,
   };
 }
@@ -177,6 +184,9 @@ function buildVillageMap() {
   b.plat(79, 84, 15, '#');
   b.set(82, 14, 'm');
   b.set(81, 16, '^');
+  b.set(12, 16, 'J'); // Bouncy Trampoline in Village!
+  b.set(76, 16, 'L'); // Small Lava pit with bridge above!
+  b.set(77, 16, 'L');
   b.set(86, 16, 'a');
   b.set(88, 16, 'k');
   b.set(84, 16, 'H'); // Protective Cardboard Box!
@@ -1130,9 +1140,16 @@ function buildProceduralLevel(levelIdx, chapter, stageIdx) {
       b.set(mid + 1, Math.max(4, highR - 3), 'v');
     }
 
-    // Spikes on floor (escalating frequency, never directly under spawn/checkpoint)
-    if (rand() < 0.55 + levelIdx * 0.01) {
+    // Spikes or safe small Lava pool + Trampoline on floor (never blocks path — platform sits right above!)
+    if (s === 1 && levelIdx >= 2) {
+      b.set(seg.start + 7, floorRow - 1, 'L');
+      b.set(seg.start + 8, floorRow - 1, 'L');
+      b.set(seg.start + 6, floorRow - 1, 'J'); // Trampoline right before lava!
+    } else if (rand() < 0.55 + levelIdx * 0.01) {
       b.set(seg.end - 2, floorRow - 1, '^');
+    }
+    if (s === 2 && levelIdx >= 1) {
+      b.set(seg.start + 2, floorRow - 1, 'J'); // Bouncy Trampoline!
     }
 
     // Protective Box ('H') near Onion zones so players can hide & heal!
@@ -1202,6 +1219,31 @@ function buildProceduralLevel(levelIdx, chapter, stageIdx) {
     });
   }
 
+  // Moving Platforms in Chapters 2..7 (adds dynamic vertical/horizontal traversal!)
+  const movingPlatforms = [];
+  if (levelIdx >= 3) {
+    movingPlatforms.push({
+      startCol: 26,
+      startRow: floorRow - 3,
+      endCol: 32,
+      endRow: floorRow - 3,
+      widthTiles: 3,
+      speed: 1.25 + (levelIdx % 4) * 0.18,
+      phase: 0,
+    });
+  }
+  if (levelIdx >= 8) {
+    movingPlatforms.push({
+      startCol: 66,
+      startRow: floorRow - 2,
+      endCol: 66,
+      endRow: floorRow - 5,
+      widthTiles: 3,
+      speed: 1.35 + (levelIdx % 3) * 0.2,
+      phase: 1.5,
+    });
+  }
+
   const levelNum = levelIdx + 1;
   const stageName = chapter.stageNames[stageIdx] || `Strefa ${stageIdx + 1}`;
   return {
@@ -1220,6 +1262,7 @@ function buildProceduralLevel(levelIdx, chapter, stageIdx) {
     palette: chapter.palette,
     grid: b.toStrings(),
     boulders,
+    movingPlatforms,
     bossArena: {
       bossType,
       gateCol: 93,

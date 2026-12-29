@@ -547,6 +547,27 @@ class RetroAudio {
       this.tone(n, i === 3 ? 0.38 : 0.15, 'sawtooth', 0.08, n * 0.92, i * 0.15);
     });
   }
+
+  springBoing() {
+    this.tone(200, 0.14, 'triangle', 0.11, 680, 0);
+    this.tone(420, 0.16, 'sine', 0.08, 920, 0.06);
+  }
+
+  lavaGhost() {
+    // Funny cartoon sizzle + cheerful heavenly harp glissando!
+    this.noise(0.18, 1200, 0.11, 0);
+    const notes = [523, 659, 784, 1046, 1318];
+    notes.forEach((n, i) => {
+      this.tone(n, 0.14, 'sine', 0.065, n * 1.04, 0.07 + i * 0.065);
+    });
+  }
+
+  achievement() {
+    const notes = [587, 740, 880, 1175];
+    notes.forEach((n, i) => {
+      this.tone(n, i === 3 ? 0.28 : 0.09, 'triangle', 0.09, null, i * 0.08);
+    });
+  }
 }
 
 export const audio = new RetroAudio();

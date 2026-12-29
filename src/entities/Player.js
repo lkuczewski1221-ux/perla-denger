@@ -159,6 +159,7 @@ export class Player {
     audio.boxEnter();
     if (world) {
       world.addFloatingText(box.x + box.w / 2, box.y - 10, 'W PUDEŁKU (BEZPIECZNIE!)', '#ffe066');
+      world.unlockAchievement?.('box_camper');
     }
   }
 

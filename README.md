@@ -52,6 +52,17 @@ Następnie otwórz w przeglądarce: `http://localhost:8000`
 | Przełącz Amunicję Czosnkową | `/` lub `M` |
 | Aktywuj Snak Nieśmiertelności (`6 s`) | `U` |
 
+### Obsługa Padów (Gamepad API — Xbox / PlayStation / Switch / USB)
+| Akcja | Przycisk na Padzie (Pad 1 = Perła, Pad 2 = Welma) |
+| :--- | :--- |
+| Ruch / Wspinaczka / Kucanie / Pudełko | Lewa gałka lub D-Pad |
+| Skok / Wall-Jump / Podwójny Skok | `A` / `×` (lub góra) |
+| Strzał | `X` / `□` lub `R2` |
+| Rzut Kotem-Bombą / Super Granatem | `B` / `○` lub `L2` |
+| Zmiana broni (poprzednia / następna) | `L1` / `R1` |
+| Przełącz Czosnek / Snak Nieśmiertelności | `Y` / `△` oraz `Select` / `Back` |
+| Pauza / Dołącz jako P2 (na Padzie 2) | `Start` |
+
 ### Skróty globalne
 | Akcja | Klawisz |
 | :--- | :--- |
@@ -276,3 +287,12 @@ perla-denger/
 ### Sesja 10 — Sterowanie Perły: skok również pod klawiszem `W`
 - **Skok pod `W` i `Spacja` (`src/input.js`, `src/entities/Player.js`):** Perła skacze teraz zarówno po naciśnięciu **`W`**, jak i **`Spacji`** (a w trybie 1P również strzałką **`↑`**). Przy ścianie `W` płynnie wspina Perłę w górę bez przypadkowego odbijania się, natomiast `Spacja` na ścianie wykonuje Wall-Jump. Poprawiono też `jumpHeld`, aby obie kombinacje (`W` i `Spacja`) obsługiwały lot ze Skrzydłami.
 - **Dokumentacja (`index.html`, `README.md`):** zaktualizowano ekran pomocy (`H`) oraz tabelę sterowania i dziennik zmian.
+
+### Sesja 11 — Pady (Gamepad API), Osiągnięcia, Ruchome Platformy, Trampoliny, Lawa z Wesołym Duszkiem, Eksport/Import Zapisu i CI
+- **Obsługa Padów (`src/input.js`, `src/ui/HUD.js`, `index.html`):** pełne wsparcie przeglądarkowego **Gamepad API** dla 1 lub 2 kontrolerów USB/Bluetooth (Pad 1 = Perła, Pad 2 = Królik Welma, w tym dołączanie P2 przyciskiem `Start`/`A` oraz żywe etykiety `🎮 PAD 1 / PAD 2` w HUD).
+- **Osiągnięcia — 12 odznak (`src/ui/Achievements.js`, `index.html`, `style.css`, `src/main.js`):** wyskakujący złoty baner na górze ekranu (`🏆 OSIĄGNIĘCIE ODBLOKOWANE!`) z fanfarą Web Audio, okno **🏅 Odznaki** w menu i pasku narzędzi oraz trwały zapis w `localStorage`.
+- **Ruchome platformy, Trampoliny (`J`), Lawa (`L`) i Wesoły Duszek Kota i Królika (`src/world/Trap.js`, `Level.js`, `maps.js`, `audio.js`, `main.js`):**
+  - Ruchome platformy (poziome i pionowe) płynnie wożące stojących graczy oraz sprężynowe trampoliny (`BOING!`).
+  - Bulocząca lawa (`L`) w Freeplay i na poziomach kampanii: po wpadnięciu do lawy pojawia się animowany **Wesoły Duszek** (osobny uśmiechnięty duszek **Kota Perły** z uszkami i wąsikami oraz **Królika Welmy** z długimi króliczymi uszami, kręcącą się aureolką, machającymi łapkami i zabawnym dymkiem tekstu!).
+- **Eksport i Import zapisu (`src/save.js`, `index.html`, `src/main.js`):** przyciski **💾 Eksportuj zapis (.json)** i **📂 Importuj zapis** w Menu Głównym przenoszące postęp 35 poziomów, gwiazdki, Sklep Wiewiórki, Tablicę Wyników i Osiągnięcia między komputerami.
+- **Automatyczna weryfikacja i CI (`tools/verify_levels.mjs`, `.github/workflows/ci.yml`):** stały skrypt weryfikujący składnię wszystkich modułów JS, istnienie 67 PNG, osiągalność wszystkich 35 poziomów (BFS z pominięciem lawy) oraz symulację nowych mechanik — uruchamiany automatycznie przez GitHub Actions przy każdym `git push`.

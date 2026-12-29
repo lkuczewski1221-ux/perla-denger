@@ -30,12 +30,14 @@ import { Pickup } from './entities/Pickup.js';
 import { TearGasCloud } from './entities/Projectile.js';
 import { Level } from './world/Level.js';
 import { buildFreeplayMap, MAPS } from './world/maps.js';
-import { rectsOverlap } from './world/Trap.js';
+import { CheerfulGhost, rectsOverlap } from './world/Trap.js';
 import { HUD } from './ui/HUD.js';
 import { WorldMapUI } from './ui/WorldMap.js';
 import { CutscenePlayer } from './ui/Cutscene.js';
 import { playShopSfx, SquirrelShopUI } from './ui/Shop.js';
 import { LeaderboardManager } from './ui/Leaderboard.js';
+import { AchievementsManager } from './ui/Achievements.js';
+import { buildSavePayload, downloadSaveFile, parseSavePayload } from './save.js';
 
 const SAVE_KEY = 'perla_dangerous_save_v2';
 
@@ -53,9 +55,11 @@ class Game {
     this.cutscene = new CutscenePlayer();
     this.shopUI = new SquirrelShopUI();
     this.leaderboard = new LeaderboardManager();
+    this.achievements = new AchievementsManager();
 
     this.state = GAME_STATES.MENU;
     this.prevStateBeforeLB = GAME_STATES.MENU;
+    this.prevStateBeforeAch = GAME_STATES.MENU;
     this.helpVisible = false;
     this.difficultyKey = 'MEDIUM';
     this.unlockAllWeapons = false;
@@ -79,6 +83,7 @@ class Game {
     this._lagTimer = 0;
     this._levelDamageTaken = 0;
     this._lbSavedThisRun = false;
+    this.pendingGameOverTimer = 0;
 
     // Freeplay spawner timers
     this.freeplayEnemyTimer = 1.5;
@@ -94,6 +99,7 @@ class Game {
     this.catBombs = [];
     this.particles = [];
     this.floatingTexts = [];
+    this.ghosts = [];
 
     this._bindUI();
     this._loadLevel(0, true);
@@ -157,6 +163,10 @@ class Game {
     this.resultOverlay = document.getElementById('result-overlay');
     this.lbOverlay = document.getElementById('leaderboard-overlay');
     this.lbContainer = document.getElementById('lb-table-container');
+    this.achOverlay = document.getElementById('achievements-overlay');
+    this.achContainer = document.getElementById('ach-container');
+    this.achHeaderTitle = document.getElementById('ach-header-title');
+    this.saveStatusMsg = document.getElementById('save-status-msg');
     this.resultTitle = document.getElementById('result-title');
     this.resultStats = document.getElementById('result-stats');
     this.resultNextBtn = document.getElementById('result-next-btn');
@@ -213,6 +223,84 @@ class Game {
 
     document.getElementById('menu-lb-btn').addEventListener('click', () => {
       this.openLeaderboard(GAME_STATES.MENU);
+    });
+
+    document.getElementById('menu-ach-btn').addEventListener('click', () => {
+      this.openAchievements(GAME_STATES.MENU);
+    });
+
+    document.getElementById('ach-tool-btn').addEventListener('click', () => {
+      this.openAchievements(this.state);
+    });
+
+    document.getElementById('ach-close-btn').addEventListener('click', () => {
+      this._setOverlayState(
+        this.prevStateBeforeAch === GAME_STATES.ACHIEVEMENTS ? GAME_STATES.MENU : this.prevStateBeforeAch
+      );
+    });
+
+    // Save Export / Import (.json)
+    document.getElementById('export-save-btn').addEventListener('click', () => {
+      const payload = buildSavePayload({
+        progress: {
+          unlockedLevel: this.unlockedLevel,
+          starsByLevel: this.starsByLevel,
+          treasures: this.treasures,
+          upgrades: this.upgrades,
+          score: this.score,
+          teamGarlicBonus: this.teamGarlicBonus,
+          teamInvincBonus: this.teamInvincBonus,
+          teamSuperGrenades: this.teamSuperGrenades,
+        },
+        leaderboardEntries: this.leaderboard.load(),
+        achievements: this.achievements.exportData(),
+      });
+      downloadSaveFile(payload);
+      audio.pickup();
+      if (this.saveStatusMsg) {
+        this.saveStatusMsg.style.color = '#69db7c';
+        this.saveStatusMsg.textContent = '✓ Pobrano kopię zapisu (.json)!';
+      }
+    });
+
+    const importInput = document.getElementById('import-save-input');
+    document.getElementById('import-save-btn').addEventListener('click', () => {
+      importInput.value = '';
+      importInput.click();
+    });
+    importInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = parseSavePayload(reader.result);
+        if (!res.ok) {
+          audio.shopError();
+          if (this.saveStatusMsg) {
+            this.saveStatusMsg.style.color = '#ff6b6b';
+            this.saveStatusMsg.textContent = `✕ ${res.error}`;
+          }
+          return;
+        }
+        const p = res.data.progress;
+        this.unlockedLevel = p.unlockedLevel;
+        this.starsByLevel = p.starsByLevel;
+        this.treasures = p.treasures;
+        this.upgrades = p.upgrades;
+        this.score = p.score;
+        this.teamGarlicBonus = p.teamGarlicBonus;
+        this.teamInvincBonus = p.teamInvincBonus;
+        this.teamSuperGrenades = p.teamSuperGrenades;
+        this._saveProgress();
+        if (res.data.leaderboard.length > 0) this.leaderboard.save(res.data.leaderboard);
+        this.achievements.importData(res.data.achievements);
+        audio.levelClear();
+        if (this.saveStatusMsg) {
+          this.saveStatusMsg.style.color = '#69db7c';
+          this.saveStatusMsg.textContent = `✓ Wczytano zapis! (Poziom ${this.unlockedLevel + 1}/35, ★ ${this.totalStars}, Odznaki: ${this.achievements.unlockedCount}/${this.achievements.totalCount})`;
+        }
+      };
+      reader.readAsText(file);
     });
 
     document.getElementById('menu-freeplay-btn').addEventListener('click', () => {
@@ -350,6 +438,9 @@ class Game {
     this.menuOverlay.classList.toggle('hidden', newState !== GAME_STATES.MENU);
     this.pauseOverlay.classList.toggle('hidden', newState !== GAME_STATES.PAUSED);
     this.lbOverlay.classList.toggle('hidden', newState !== GAME_STATES.LEADERBOARD);
+    if (this.achOverlay) {
+      this.achOverlay.classList.toggle('hidden', newState !== GAME_STATES.ACHIEVEMENTS);
+    }
     const showResult =
       newState === GAME_STATES.LEVEL_CLEAR ||
       newState === GAME_STATES.GAMEOVER ||
@@ -388,6 +479,19 @@ class Game {
     this.prevStateBeforeLB = returnState;
     this.leaderboard.renderIntoElement(this.lbContainer);
     this._setOverlayState(GAME_STATES.LEADERBOARD);
+  }
+
+  openAchievements(returnState = GAME_STATES.MENU) {
+    this.prevStateBeforeAch = returnState;
+    if (this.achHeaderTitle) {
+      this.achHeaderTitle.textContent = `🏅 OSIĄGNIĘCIA (${this.achievements.unlockedCount}/${this.achievements.totalCount})`;
+    }
+    this.achievements.renderIntoElement(this.achContainer);
+    this._setOverlayState(GAME_STATES.ACHIEVEMENTS);
+  }
+
+  unlockAchievement(id) {
+    this.achievements.unlock(id);
   }
 
   startIntroCutscene(onDone) {
@@ -492,6 +596,7 @@ class Game {
     this.players.push(p2);
     this.spawnParticles(p2.x + 13, p2.y + 15, '#ff8787', 20, 170);
     this.addFloatingText(p2.x + 13, p2.y - 16, '🐇 KRÓLIK WELMA DOŁĄCZYŁA!', '#ff8787');
+    this.unlockAchievement('coop_team');
     audio.weaponUnlock();
   }
 
@@ -554,7 +659,13 @@ class Game {
     this.catBombs = [];
     this.particles = [];
     this.floatingTexts = [];
+    this.ghosts = [];
+    this.pendingGameOverTimer = 0;
     this._lagTimer = 0;
+
+    if (!isPreview && this.isCoop) {
+      this.unlockAchievement('coop_team');
+    }
 
     this.camera.clearArenaLock();
     this.camera.snapTo(this.player, this.level.pixelWidth, this.level.pixelHeight);
@@ -617,6 +728,7 @@ class Game {
     }
 
     playShopSfx(true);
+    this.unlockAchievement('shop_first');
     this._saveProgress();
   }
 
@@ -770,6 +882,68 @@ class Game {
     return true;
   }
 
+  // Lava hazard + joyful smiling Cat / Rabbit Ghost animation!
+  onPlayerTouchLava(player, cx, cy) {
+    if (this.state !== GAME_STATES.PLAYING || !player || player.isDead || player.iframeTimer > 0) return;
+
+    // Spawn funny smiling Cat or Rabbit Ghost floating happily up!
+    this.ghosts.push(new CheerfulGhost(player.characterId, cx, cy));
+    audio.lavaGhost();
+    this.addShake(0.28, 9);
+    this.spawnParticles(cx, cy, '#ff922b', 18, 190);
+    this.spawnParticles(cx, cy, '#ffe066', 12, 160);
+    this.unlockAchievement('lava_ghost');
+
+    const lavaDmg = Math.round(45 * this.difficulty.enemyDmgMult);
+    const applied = player.takeDamage(lavaDmg, this);
+    this._levelDamageTaken += applied || 0;
+    player.iframeTimer = 1.15;
+
+    if (player.hp > 0) {
+      // Playful cartoon bounce out of the lava while the cheerful ghost floats upward!
+      player.vy = -540;
+      player.onGround = false;
+      player.airJumpsLeft = player.maxAirJumps || 0;
+      this.addFloatingText(cx, cy - 16, player.isWelma ? 'GORĄCO! 🐇' : 'GORĄCO! 😸', '#ffd43b');
+      return;
+    }
+
+    // Fatal lava splash: keep the cheerful ghost floating on screen!
+    if (this.isFreeplay) {
+      player.respawnAt(this.level.spawn.x, this.level.spawn.y, 100);
+      this.addFloatingText(player.x + 14, player.y - 16, 'FREEPLAY RESPAWN!', '#38d9a9');
+      return;
+    }
+
+    const livingPartner = this.players.find((p) => p !== player && !p.isDead);
+    if (livingPartner) {
+      player.leaveBox();
+      player.isDead = true;
+      player.respawnTimer = WELMA_CONFIG.respawnDelay;
+      return;
+    }
+
+    if (this.level.activeCheckpoint) {
+      this._resetThisTick = true;
+      const cp = this.level.activeCheckpoint;
+      this.players.forEach((p, idx) => {
+        p.respawnAt(cp.x + 3 + idx * 24, cp.y + 1, 80);
+      });
+      this.level.resetBoulders();
+      this.level.resetBossArena(this.camera, this);
+      this.bullets = [];
+      this.enemyProjectiles = [];
+      this.catBombs = [];
+      this.camera.snapTo(this.player, this.level.pixelWidth, this.level.pixelHeight);
+    } else {
+      // Pause ~1.4s so the player watches the joyful floating Cat/Rabbit Ghost before Game Over!
+      player.leaveBox();
+      player.isDead = true;
+      this.pendingGameOverTimer = 1.45;
+      this._resetThisTick = true;
+    }
+  }
+
   _handleSinglePlayerDeath(deadPlayer) {
     if (this.isFreeplay) {
       deadPlayer.respawnAt(this.level.spawn.x, this.level.spawn.y, 100);
@@ -877,6 +1051,7 @@ class Game {
 
     // Super Cat Grenade spawns 4 secondary cluster explosions!
     if (isSuper) {
+      this.unlockAchievement('super_boom');
       for (let k = 0; k < SUPER_GRENADE_CONFIG.clusterCount; k++) {
         const ang = (k / SUPER_GRENADE_CONFIG.clusterCount) * Math.PI * 2 + 0.4;
         const ox = cx + Math.cos(ang) * 76;
@@ -904,6 +1079,10 @@ class Game {
     if (this.currentMapIndex + 1 < MAPS.length) {
       this.unlockedLevel = Math.max(this.unlockedLevel, this.currentMapIndex + 1);
     }
+    if (stars === 3) this.unlockAchievement('perfect_level');
+    if (this.currentMapIndex === 4) this.unlockAchievement('chapter_1');
+    if (this.totalStars >= 30) this.unlockAchievement('star_collector');
+    if (this.currentMapIndex >= MAPS.length - 1) this.unlockAchievement('champion_35');
     this._saveProgress();
 
     const isFinalMap = this.currentMapIndex >= MAPS.length - 1;
@@ -950,6 +1129,21 @@ class Game {
   update(dt) {
     this.time += dt;
     this._resetThisTick = false;
+    this.input.pollGamepads();
+    this.achievements.update(dt);
+
+    // Update joyful lava ghosts across frames
+    for (let i = this.ghosts.length - 1; i >= 0; i--) {
+      if (this.ghosts[i].update(dt)) this.ghosts.splice(i, 1);
+    }
+
+    if (this.pendingGameOverTimer > 0) {
+      this.pendingGameOverTimer -= dt;
+      if (this.pendingGameOverTimer <= 0) {
+        this._triggerGameOver();
+      }
+      return;
+    }
 
     if (this.input.consumeHelp()) {
       this.toggleHelp();
@@ -1021,6 +1215,11 @@ class Game {
       } else if (this.state === GAME_STATES.LEADERBOARD) {
         this._setOverlayState(
           this.prevStateBeforeLB === GAME_STATES.LEADERBOARD ? GAME_STATES.MENU : this.prevStateBeforeLB
+        );
+        return;
+      } else if (this.state === GAME_STATES.ACHIEVEMENTS) {
+        this._setOverlayState(
+          this.prevStateBeforeAch === GAME_STATES.ACHIEVEMENTS ? GAME_STATES.MENU : this.prevStateBeforeAch
         );
         return;
       }
@@ -1223,6 +1422,7 @@ class Game {
             dmg = Math.round(dmg * GARLIC_CONFIG.batDamageMult);
             en.stunTimer = Math.max(en.stunTimer || 0, GARLIC_CONFIG.stunDuration);
             this.addFloatingText(en.x + en.w / 2, en.y - 12, `CZOSNEK 3×!`, '#e5dbff');
+            this.unlockAchievement('garlic_slayer');
           }
 
           this.spawnParticles(b.x + 3, b.y + 3, b.isGarlic ? '#d0bfff' : b.isFlame ? '#ff922b' : '#ffa94d', 5, 110);
@@ -1232,6 +1432,7 @@ class Game {
             this.spawnParticles(en.x + en.w / 2, en.y + en.h / 2, '#51cf66', 14, 160);
             this.addFloatingText(en.x + en.w / 2, en.y - 6, `+${en.scoreValue}`, '#ffd43b');
             this.enemies.splice(j, 1);
+            this.unlockAchievement('first_blood');
           }
 
           if (b.pierceRemaining > 0 && (b.isFlame || wasWeak || b.pierceRemaining >= 2)) {
@@ -1258,7 +1459,9 @@ class Game {
             applyBurnTo(boss, b.burnDuration, b.burnInterval, b.burnDamage);
           }
           this.spawnParticles(b.x + 3, b.y + 3, b.isGarlic ? '#d0bfff' : '#ffa94d', 6, 120);
+          if (b.isGarlic && boss.isBatLike) this.unlockAchievement('garlic_slayer');
           if (boss.takeDamage(b.damage, this, { garlic: b.isGarlic })) {
+            if (boss.type === 'super_dracula') this.unlockAchievement('chapter_1');
             this.level.onBossDefeated(this.camera, this);
           }
           consumed = true;
@@ -1496,6 +1699,7 @@ class Game {
         treasures: this.treasures,
         isCoop: this.isCoop,
       });
+      this.achievements.renderToast(ctx);
       ctx.restore();
       return;
     }
@@ -1511,6 +1715,7 @@ class Game {
         superGrenades: p1 ? p1.superGrenades : this.teamSuperGrenades,
         hasNextLevel: this.currentMapIndex < MAPS.length,
       });
+      this.achievements.renderToast(ctx);
       ctx.restore();
       return;
     }
@@ -1547,6 +1752,11 @@ class Game {
     }
     ctx.globalAlpha = 1;
 
+    // Cheerful Cat & Rabbit Ghosts floating playfully out of lava!
+    for (const g of this.ghosts) {
+      g.render(ctx);
+    }
+
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'center';
     for (const ft of this.floatingTexts) {
@@ -1561,7 +1771,11 @@ class Game {
 
     ctx.restore();
 
-    if (this.state !== GAME_STATES.MENU && this.state !== GAME_STATES.LEADERBOARD) {
+    if (
+      this.state !== GAME_STATES.MENU &&
+      this.state !== GAME_STATES.LEADERBOARD &&
+      this.state !== GAME_STATES.ACHIEVEMENTS
+    ) {
       this.hud.render(ctx, {
         players: this.players,
         player: this.player,
@@ -1575,8 +1789,12 @@ class Game {
         alliesCount: this.allies.length,
         enemiesCount: this.enemies.length,
         isCoop: this.isCoop,
+        connectedGamepads: this.input.connectedGamepads,
       });
     }
+
+    // Golden retro achievement toast banner on top of everything!
+    this.achievements.renderToast(ctx);
 
     ctx.restore();
   }

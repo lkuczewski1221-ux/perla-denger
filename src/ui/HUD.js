@@ -16,6 +16,7 @@ export class HUD {
       alliesCount = 0,
       enemiesCount = 0,
       isCoop = false,
+      connectedGamepads = 0,
     }
   ) {
     const p1 = players[0] || player;
@@ -322,13 +323,26 @@ export class HUD {
       ctx.fillText(`SZCZURY: ${alliesCount}`, statusX + 8, statusY + 14);
     }
 
-    // Subtle 1P drop-in co-op prompt in bottom-left
+    // Subtle 1P drop-in co-op prompt & connected Gamepad badges in bottom-left
+    let blX = 10;
     if (!isCoop) {
       ctx.fillStyle = 'rgba(11, 14, 24, 0.65)';
-      ctx.fillRect(10, VIEWPORT.height - 28, 285, 20);
+      ctx.fillRect(blX, VIEWPORT.height - 28, 285, 20);
       ctx.fillStyle = '#ffa8a8';
       ctx.font = 'bold 10px monospace';
-      ctx.fillText('[ENTER] Dołącz P2: Królik Welma (Co-op)', 16, VIEWPORT.height - 14);
+      ctx.fillText('[ENTER] Dołącz P2: Królik Welma (Co-op)', blX + 6, VIEWPORT.height - 14);
+      blX += 292;
+    }
+    if (connectedGamepads > 0) {
+      const padLabel = connectedGamepads >= 2 ? '🎮 PAD 1 + PAD 2 AKTYWNE' : '🎮 PAD 1 AKTYWNY';
+      ctx.fillStyle = 'rgba(20, 42, 34, 0.8)';
+      ctx.fillRect(blX, VIEWPORT.height - 28, 178, 20);
+      ctx.strokeStyle = '#38d9a9';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(blX + 0.5, VIEWPORT.height - 27.5, 177, 19);
+      ctx.fillStyle = '#96f2d7';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(padLabel, blX + 8, VIEWPORT.height - 14);
     }
 
     // =========================================================================
