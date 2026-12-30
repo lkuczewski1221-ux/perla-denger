@@ -4,6 +4,9 @@ function createPadSlot() {
   return {
     connected: false,
     id: '',
+    aimX: 0,
+    aimY: 0,
+    hasAim: false,
     cur: Object.create(null),
     pressed: Object.create(null),
     released: Object.create(null),
@@ -151,6 +154,9 @@ export class InputHandler {
       if (!gp) {
         slot.connected = false;
         slot.id = '';
+        slot.aimX = 0;
+        slot.aimY = 0;
+        slot.hasAim = false;
         for (const k of Object.keys(slot.cur)) slot.cur[k] = false;
         continue;
       }
@@ -160,6 +166,27 @@ export class InputHandler {
       const b = (idx) => !!(gp.buttons && gp.buttons[idx] && gp.buttons[idx].pressed);
       const ax0 = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
       const ax1 = gp.axes && gp.axes.length > 1 ? gp.axes[1] : 0;
+
+      // Left joystick 360-degree aiming (plus 8-way D-Pad fallback when stick is neutral!)
+      const mag = Math.hypot(ax0, ax1);
+      if (mag >= 0.32) {
+        slot.aimX = ax0 / mag;
+        slot.aimY = ax1 / mag;
+        slot.hasAim = true;
+      } else {
+        const dx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0);
+        const dy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
+        const dmag = Math.hypot(dx, dy);
+        if (dmag > 0) {
+          slot.aimX = dx / dmag;
+          slot.aimY = dy / dmag;
+          slot.hasAim = true;
+        } else {
+          slot.aimX = 0;
+          slot.aimY = 0;
+          slot.hasAim = false;
+        }
+      }
 
       const next = {
         left: ax0 < -DZ || b(14),
@@ -247,6 +274,7 @@ export class InputHandler {
       },
       get shootHeld() { return self.isDown('KeyF') || self.mouse.left || !!pad.cur.shoot; },
       get aimWithMouse() { return self.mouse.left || self.mouse.leftQueued; },
+      get aimDir() { return pad.hasAim ? { x: pad.aimX, y: pad.aimY } : null; },
       get mouse() { return self.mouse; },
       consumeShoot() {
         const key = self.consumePress('KeyF') || pad.consumePress('shoot');
@@ -301,6 +329,7 @@ export class InputHandler {
       consumeJump() { return self.consumePress('ArrowUp') || pad.consumePress('jump') || pad.consumePress('up'); },
       get shootHeld() { return self.isDown('KeyL') || !!pad.cur.shoot; },
       get aimWithMouse() { return false; },
+      get aimDir() { return pad.hasAim ? { x: pad.aimX, y: pad.aimY } : null; },
       get mouse() { return self.mouse; },
       consumeShoot() { return self.consumePress('KeyL') || pad.consumePress('shoot'); },
       get bombHeld() { return self.isDown('Enter') || self.isDown('KeyK') || !!pad.cur.bomb; },

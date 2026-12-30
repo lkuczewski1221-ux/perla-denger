@@ -55,7 +55,7 @@ Następnie otwórz w przeglądarce: `http://localhost:8000`
 ### Obsługa Padów (Gamepad API — Xbox / PlayStation / Switch / USB)
 | Akcja | Przycisk na Padzie (Pad 1 = Perła, Pad 2 = Welma) |
 | :--- | :--- |
-| Ruch / Wspinaczka / Kucanie / Pudełko | Lewa gałka lub D-Pad |
+| Ruch / Wspinaczka / Kucanie / Pudełko / **Celowanie 360°** | Lewa gałka *(z celownikiem!)* lub D-Pad |
 | Skok / Wall-Jump / Podwójny Skok | `A` / `×` (lub góra) |
 | Strzał | `X` / `□` lub `R2` |
 | Rzut Kotem-Bombą / Super Granatem | `B` / `○` lub `L2` |
@@ -296,3 +296,12 @@ perla-denger/
   - Bulocząca lawa (`L`) w Freeplay i na poziomach kampanii: po wpadnięciu do lawy pojawia się animowany **Wesoły Duszek** (osobny uśmiechnięty duszek **Kota Perły** z uszkami i wąsikami oraz **Królika Welmy** z długimi króliczymi uszami, kręcącą się aureolką, machającymi łapkami i zabawnym dymkiem tekstu!).
 - **Eksport i Import zapisu (`src/save.js`, `index.html`, `src/main.js`):** przyciski **💾 Eksportuj zapis (.json)** i **📂 Importuj zapis** w Menu Głównym przenoszące postęp 35 poziomów, gwiazdki, Sklep Wiewiórki, Tablicę Wyników i Osiągnięcia między komputerami.
 - **Automatyczna weryfikacja i CI (`tools/verify_levels.mjs`, `.github/workflows/ci.yml`):** stały skrypt weryfikujący składnię wszystkich modułów JS, istnienie 67 PNG, osiągalność wszystkich 35 poziomów (BFS z pominięciem lawy) oraz symulację nowych mechanik — uruchamiany automatycznie przez GitHub Actions przy każdym `git push`.
+
+### Sesja 12 — Poprawki trampolin i lawy (w zagłębieniu), celowanie lewym joyem na padzie oraz przebudowa Sklepu Wiewiórki (Drzewko Postaci + 7×3 ulepszeń broni)
+- **Weryfikacja i korekta trampolin (`src/world/maps.js`, `tools/verify_levels.mjs`):** przeniesiono wszystkie trampoliny (`J`) w Freeplay i na 35 poziomach kampanii w całkowicie otwarte pasy (min. 4 kafelki wolnego nieba nad każdą trampoliną — już żadna nie leży pod platformą!) oraz dodano automatyczną kontrolę w CI.
+- **Lawa w zagłębieniu w stylu Mario (`src/world/maps.js`, `src/world/Trap.js`, `tools/verify_levels.mjs`):** wszystkie baseny lawy (`L`) zostały wycięte bezpośrednio w podłodze (`floorRow`) jako wgłębienia z kamiennymi krawędziami i blaskiem magmy, z automatycznym testem w CI.
+- **Celowanie 360° lewym analogiem na padzie (`src/input.js`, `src/entities/Player.js`, `src/main.js`):** lewa gałka pada (oraz 8-kierunkowy D-Pad) umożliwia celowanie we wszystkich kierunkach przy strzelaniu i rzucaniu Kotów-Bomb zarówno dla Perły (Pad 1), jak i Welmy (Pad 2), z wyraźnym pikselowym celownikiem wokół postaci.
+- **Nowa ekonomia Sklepu Wiewiórki — 3 zakładki, Drzewko Postaci (6) i 21 ulepszeń broni (`src/config.js`, `src/weapons.js`, `src/ui/Shop.js`, `src/entities/Player.js`, `src/main.js`):**
+  - **🛒 Zaopatrzenie:** obniżone, przystępne ceny (`120–300 PKT` + pełne leczenie drużyny za `150 PKT`, Super Granaty nadal `1 Skarb`).
+  - **🌳 Drzewko Postaci (6 talentów dla P1 i P2):** *Wytrzymałość I (+25 Max HP)* → *Stalowe Życia II (+50 Max HP, razem 175 HP)*, *Sprężyste Łapki (+15% skok)* → *Wielki Plecak (+4 maks. bomby)*, *Kocie Turbo (+15% prędkości i wspinaczki)* → *Magnes na Znajdźki (135 px)*.
+  - **🔫 Ulepszenia Broni (po 3 poziomy dla każdej z 7 broni = 21 ulepszeń):** m.in. podwójny strzał M1911, przebicie i Złota Magnum dla Revolvera, śrut zapalający dla Shotguna, stabilizator AK-47, przeciwpancerne pociski Miniguna, podwójna namierzana salwa RPG oraz 3-strumieniowy Smoczy Żar Flamethrowera (z pełną kompatybilnością wsteczną starych zapisów).

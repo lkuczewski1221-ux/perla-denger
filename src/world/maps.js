@@ -87,9 +87,11 @@ export function buildFreeplayMap() {
   b.set(26, 11, 'k');
   b.set(11, 16, 'H'); // Protective Cardboard Box!
   b.set(20, 16, 'u'); // Rare Garlic Ammo!
-  b.set(2, 16, 'J');  // Bouncy Trampoline!
-  b.set(28, 16, 'L'); // Small bubbling Lava Pool (try jumping in to see Cheerful Ghost!)
-  b.set(29, 16, 'L');
+  b.set(10, 16, 'J'); // Bouncy Trampoline in wide-open sky lane (zero platform overhead!)
+  // Mario-style recessed Lava Pit carved into floor (row 17)!
+  b.set(26, 17, 'L');
+  b.set(27, 17, 'L');
+  b.set(28, 17, 'L');
 
   return {
     id: -1,
@@ -184,9 +186,10 @@ function buildVillageMap() {
   b.plat(79, 84, 15, '#');
   b.set(82, 14, 'm');
   b.set(81, 16, '^');
-  b.set(12, 16, 'J'); // Bouncy Trampoline in Village!
-  b.set(76, 16, 'L'); // Small Lava pit with bridge above!
-  b.set(77, 16, 'L');
+  b.set(12, 16, 'J'); // Bouncy Trampoline in open sky lane!
+  // Mario-style recessed Lava Pit carved into floor (row 17, solid stone below & sides at col 76 & 79)!
+  b.set(77, 17, 'L');
+  b.set(78, 17, 'L');
   b.set(86, 16, 'a');
   b.set(88, 16, 'k');
   b.set(84, 16, 'H'); // Protective Cardboard Box!
@@ -1140,16 +1143,22 @@ function buildProceduralLevel(levelIdx, chapter, stageIdx) {
       b.set(mid + 1, Math.max(4, highR - 3), 'v');
     }
 
-    // Spikes or safe small Lava pool + Trampoline on floor (never blocks path — platform sits right above!)
+    // Mario-style recessed Lava Pit carved INTO floorRow (with open air above & stone sides/floor!)
     if (s === 1 && levelIdx >= 2) {
-      b.set(seg.start + 7, floorRow - 1, 'L');
-      b.set(seg.start + 8, floorRow - 1, 'L');
-      b.set(seg.start + 6, floorRow - 1, 'J'); // Trampoline right before lava!
+      b.set(seg.start + 7, floorRow, 'L');
+      b.set(seg.start + 8, floorRow, 'L');
+      b.set(seg.start + 7, floorRow - 1, '.');
+      b.set(seg.start + 8, floorRow - 1, '.');
     } else if (rand() < 0.55 + levelIdx * 0.01) {
       b.set(seg.end - 2, floorRow - 1, '^');
     }
-    if (s === 2 && levelIdx >= 1) {
-      b.set(seg.start + 2, floorRow - 1, 'J'); // Bouncy Trampoline!
+
+    // Bouncy Trampolines placed strictly in open-sky lanes BETWEEN segments (zero platforms overhead!)
+    if (s === 0 && levelIdx >= 1) {
+      b.set(30, floorRow - 1, 'J');
+    }
+    if (s === 1 && levelIdx >= 2) {
+      b.set(51, floorRow - 1, 'J');
     }
 
     // Protective Box ('H') near Onion zones so players can hide & heal!

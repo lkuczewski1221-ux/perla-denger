@@ -684,10 +684,29 @@ class Game {
     const item = SHOP_CATALOG.find((i) => i.id === itemId);
     if (!item) return;
 
-    if (!item.repeatable && item.upgradeKey && this.upgrades[item.upgradeKey]) {
+    const alreadyOwned =
+      !item.repeatable &&
+      item.upgradeKey &&
+      (this.upgrades[item.upgradeKey] || (item.legacyKey && this.upgrades[item.legacyKey]));
+    if (alreadyOwned) {
       this.shopUI.setFeedback('To ulepszenie jest już wykupione!', '#ffd43b');
       playShopSfx(false);
       return;
+    }
+
+    // Enforce skill-tree / weapon-tier prerequisites
+    if (item.requires && item.requires.length > 0) {
+      const missing = item.requires.some((reqId) => {
+        const reqItem = SHOP_CATALOG.find((c) => c.id === reqId);
+        const key = reqItem?.upgradeKey || reqId;
+        const legacy = reqItem?.legacyKey || null;
+        return !(this.upgrades[key] || (legacy && this.upgrades[legacy]));
+      });
+      if (missing) {
+        this.shopUI.setFeedback('🔒 Najpierw odblokuj poprzedni poziom w drzewku!', '#ff922b');
+        playShopSfx(false);
+        return;
+      }
     }
 
     const canAfford =
@@ -709,22 +728,32 @@ class Game {
     if (item.id === 'ammo_pack') {
       for (const p of this.players) p.inventory.refillToFull();
       this.shopUI.setFeedback('✓ Pełna amunicja uzupełniona dla drużyny!', '#69db7c');
+    } else if (item.id === 'team_heal') {
+      for (const p of this.players) {
+        p.hp = p.maxHp;
+        p.bombs = Math.min(p.maxBombs, p.bombs + 2);
+      }
+      this.shopUI.setFeedback('✓ Drużyna w pełni uleczona (+2 Koty-Bomby)!', '#69db7c');
     } else if (item.id === 'garlic_ammo') {
       this.teamGarlicBonus += GARLIC_CONFIG.shopAmount;
       for (const p of this.players) p.garlicAmmo += GARLIC_CONFIG.shopAmount;
-      this.shopUI.setFeedback(`✓ +${GARLIC_CONFIG.shopAmount} Amunicji Czosnkowej (klawisz Q / M)!`, '#e5dbff');
+      this.shopUI.setFeedback(`✓ +${GARLIC_CONFIG.shopAmount} Amunicji Czosnkowej (klawisz Q / M / Y)!`, '#e5dbff');
     } else if (item.id === 'invinc_snack') {
       this.teamInvincBonus += 1;
       for (const p of this.players) p.invincibilitySnacks += 1;
-      this.shopUI.setFeedback('✓ +1 Snak Nieśmiertelności (klawisz E / U)!', '#ffe066');
+      this.shopUI.setFeedback('✓ +1 Snak Nieśmiertelności (klawisz E / U / Select)!', '#ffe066');
     } else if (item.id === 'super_grenade') {
       this.teamSuperGrenades += SUPER_GRENADE_CONFIG.chargesPerTreasure;
       for (const p of this.players) p.superGrenades += SUPER_GRENADE_CONFIG.chargesPerTreasure;
-      this.shopUI.setFeedback('✓ +3 SUPER KOCIE GRANATY! (Rzut: G / J)', '#ffd43b');
+      this.shopUI.setFeedback('✓ +3 SUPER KOCIE GRANATY! (Rzut: G / K / B)', '#ffd43b');
     } else if (item.upgradeKey) {
       this.upgrades[item.upgradeKey] = true;
-      for (const p of this.players) p.inventory.applyUpgrade(item.upgradeKey);
-      this.shopUI.setFeedback(`✓ Odblokowano stałe ulepszenie: ${item.name}!`, '#69db7c');
+      if (item.legacyKey) this.upgrades[item.legacyKey] = true;
+      for (const p of this.players) {
+        p.applyHeroUpgrades(this.upgrades);
+        p.inventory.applyUpgrade(item.upgradeKey);
+      }
+      this.shopUI.setFeedback(`✓ Odblokowano ulepszenie: ${item.name}!`, '#69db7c');
     }
 
     playShopSfx(true);
@@ -1345,10 +1374,26 @@ class Game {
     this.level.updateTraps(dt, livingPlayers, this);
     if (this._resetThisTick || this.state !== GAME_STATES.PLAYING) return;
 
-    // Update Pickups & Treasure
+    // Update Pickups & Treasure (+ Hero Skill Tree Magnet pull!)
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const pk = this.pickups[i];
       pk.update(dt);
+      // Magnet pulls non-treasure pickups gently toward players with char_magnet!
+      if (pk.type !== 'T') {
+        for (const p of livingPlayers) {
+          if (p.magnetRadius > 0) {
+            const dx = p.x + p.w / 2 - (pk.x + pk.w / 2);
+            const dy = p.y + p.h / 2 - (pk.y + pk.h / 2);
+            const dist = Math.hypot(dx, dy);
+            if (dist > 4 && dist <= p.magnetRadius) {
+              const pull = 240 * dt;
+              pk.x += (dx / dist) * pull;
+              pk.y += (dy / dist) * pull;
+              break;
+            }
+          }
+        }
+      }
       for (const p of livingPlayers) {
         if (rectsOverlap(p, pk)) {
           const isTreasure = pk.applyTo(p, this);
@@ -1413,7 +1458,7 @@ class Game {
             break;
           }
 
-          if (b.isFlame && b.burnDuration > 0) {
+          if (b.burnDuration > 0) {
             applyBurnTo(en, b.burnDuration, b.burnInterval, b.burnDamage);
           }
 
@@ -1455,7 +1500,7 @@ class Game {
             if (this._resetThisTick || this.state !== GAME_STATES.PLAYING) return;
             continue;
           }
-          if (b.isFlame && b.burnDuration > 0 && !boss.isInvulnerable) {
+          if (b.burnDuration > 0 && !boss.isInvulnerable) {
             applyBurnTo(boss, b.burnDuration, b.burnInterval, b.burnDamage);
           }
           this.spawnParticles(b.x + 3, b.y + 3, b.isGarlic ? '#d0bfff' : '#ffa94d', 6, 120);
@@ -1741,8 +1786,9 @@ class Game {
     for (const ep of this.enemyProjectiles) ep.render(ctx);
 
     const p1View = this.input.createP1View(this.isCoop);
+    const p2View = this.isCoop ? this.input.createP2View() : null;
     for (let i = 0; i < this.players.length; i++) {
-      this.players[i].render(ctx, i === 0 ? p1View : null, this.camera, this.isCoop);
+      this.players[i].render(ctx, i === 0 ? p1View : p2View, this.camera, this.isCoop);
     }
 
     for (const pt of this.particles) {

@@ -62,9 +62,16 @@ console.log(`✓ Verified ${assetPaths.length} PNG assets exist on disk.`);
 // 3. Load game modules
 const { MAPS, CHAPTERS, buildFreeplayMap } = await import(path.join(repoDir, 'src/world/maps.js'));
 const { Level } = await import(path.join(repoDir, 'src/world/Level.js'));
-const { DIFFICULTIES, GARLIC_CONFIG, SHOP_CATALOG, TILE_SIZE, WELMA_CONFIG } = await import(
-  path.join(repoDir, 'src/config.js')
-);
+const {
+  DIFFICULTIES,
+  GARLIC_CONFIG,
+  HERO_SKILL_TREE,
+  SHOP_CATALOG,
+  SHOP_SUPPLIES,
+  TILE_SIZE,
+  WEAPON_UPGRADE_TREE,
+  WELMA_CONFIG,
+} = await import(path.join(repoDir, 'src/config.js'));
 const { Player } = await import(path.join(repoDir, 'src/entities/Player.js'));
 const { OnionEnemy, BlackRatAlly } = await import(path.join(repoDir, 'src/entities/Enemy.js'));
 const { CheerfulGhost, MovingPlatform, SpringPad, LavaPool } = await import(
@@ -161,8 +168,35 @@ function checkReachable(mapData) {
 let lavaLevels = 0;
 let movingLevels = 0;
 let springLevels = 0;
+function verifySpringsAndLava(lvl, label) {
+  // 1. Every trampoline MUST have at least 4 open non-solid tiles directly above it!
+  for (const spr of lvl.springs) {
+    for (let dr = 1; dr <= 4; dr++) {
+      assert(
+        !lvl.isSolidTile(spr.c, spr.r - dr),
+        `${label}: Trampoline at (${spr.c},${spr.r}) has solid tile overhead at row ${spr.r - dr}!`
+      );
+    }
+  }
+  // 2. Every lava pool MUST be recessed into the floor (open air directly above, solid/lava adjacent)!
+  const lavaSet = new Set(lvl.lavaPools.map((l) => `${l.c},${l.r}`));
+  for (const lv of lvl.lavaPools) {
+    assert(
+      !lvl.isSolidTile(lv.c, lv.r - 1),
+      `${label}: Lava at (${lv.c},${lv.r}) has solid block directly above!`
+    );
+    const leftEdge = lvl.isSolidTile(lv.c - 1, lv.r) || lavaSet.has(`${lv.c - 1},${lv.r}`);
+    const rightEdge = lvl.isSolidTile(lv.c + 1, lv.r) || lavaSet.has(`${lv.c + 1},${lv.r}`);
+    assert(
+      leftEdge && rightEdge,
+      `${label}: Lava at (${lv.c},${lv.r}) is not recessed in a Mario-style pit with solid sides!`
+    );
+  }
+}
+
 for (let i = 0; i < MAPS.length; i++) {
   const lvl = checkReachable(MAPS[i]);
+  verifySpringsAndLava(lvl, `Level ${i + 1}`);
   if (lvl.lavaPools.length > 0) lavaLevels++;
   if (lvl.movingPlatforms.length > 0) movingLevels++;
   if (lvl.springs.length > 0) springLevels++;
@@ -171,11 +205,12 @@ for (let i = 0; i < MAPS.length; i++) {
   }
 }
 console.log(
-  `✓ All 35 campaign levels passed reachability BFS (lava: ${lavaLevels}, moving platforms: ${movingLevels}, trampolines: ${springLevels}).`
+  `✓ All 35 campaign levels passed reachability BFS, trampoline clearance & recessed lava pit checks (lava: ${lavaLevels}, moving: ${movingLevels}, trampolines: ${springLevels}).`
 );
 
 // Freeplay checks
 const fp = new Level(buildFreeplayMap(), DIFFICULTIES.MEDIUM);
+verifySpringsAndLava(fp, 'Freeplay');
 assert(fp.boxes.length >= 1 && fp.lavaPools.length >= 1 && fp.springs.length >= 1 && fp.movingPlatforms.length >= 1,
   'Freeplay must include box, lava, trampoline, and moving platforms');
 
@@ -249,7 +284,7 @@ Object.defineProperty(globalThis, 'navigator', {
       {
         connected: true,
         id: 'Mock Xbox Pad 1',
-        axes: [0.95, 0],
+        axes: [0.75, -0.75],
         buttons: Array.from({ length: 16 }, (_, idx) => ({ pressed: idx === 0 || idx === 2 })),
       },
       {
@@ -267,7 +302,17 @@ assert(input.connectedGamepads === 2, `Expected 2 gamepads, got ${input.connecte
 const v1 = input.createP1View(true);
 const v2 = input.createP2View();
 assert(v1.right && v1.shootHeld && v1.consumeJump() === 'space', 'Gamepad 1 mapping failed');
+assert(v1.aimDir && v1.aimDir.x > 0.6 && v1.aimDir.y < -0.6, 'Gamepad 1 left-stick diagonal aimDir failed');
 assert(v2.left && v2.consumeJump() === true, 'Gamepad 2 mapping failed');
+
+// Verify diagonal left-stick shot actually fires upward-right!
+const aimTestP = new Player(200, 300, { characterId: 'perla' });
+mockWorld.bullets = [];
+aimTestP._fireCurrentWeapon(false, { x: 0, y: 0 }, { x: 0, y: 0 }, mockWorld, true, v1.aimDir);
+assert(
+  mockWorld.bullets.length === 1 && mockWorld.bullets[0].vx > 200 && mockWorld.bullets[0].vy < -200,
+  'Left-stick diagonal shot velocity mismatch'
+);
 
 // Achievements + Save Export/Import roundtrip check
 const ach = new AchievementsManager();
@@ -296,7 +341,37 @@ assert(parseSavePayload('not-json').ok === false, 'Invalid JSON save should fail
 const onion = new OnionEnemy(200, 300);
 const rat = new BlackRatAlly(180, 300);
 assert(rat._findTarget([onion], null) === onion, 'BlackRatAlly must target OnionEnemy');
-assert(SHOP_CATALOG.length === 10 && WELMA_CONFIG.jumpMultiplier === 1.35, 'Config integrity check failed');
+// Hero Skill Tree (6) + 7x3 Weapon Upgrades (21) + Rebalanced Supplies (5)
+assert(SHOP_SUPPLIES.length === 5, `Expected 5 shop supplies, got ${SHOP_SUPPLIES.length}`);
+assert(HERO_SKILL_TREE.length === 6, `Expected 6 hero skills, got ${HERO_SKILL_TREE.length}`);
+assert(
+  WEAPON_UPGRADE_TREE.length === 7 && WEAPON_UPGRADE_TREE.every((w) => w.tiers.length === 3),
+  'Expected 7 weapons with 3 upgrade tiers each'
+);
+assert(SHOP_CATALOG.length === 32 && WELMA_CONFIG.jumpMultiplier === 1.35, 'Shop catalog size check failed');
+
+const upgP = new Player(100, 300, {
+  characterId: 'perla',
+  unlockAll: true,
+  upgrades: {
+    char_hp_1: true,
+    char_hp_2: true,
+    char_jump: true,
+    char_speed: true,
+    char_bombs: true,
+    char_magnet: true,
+    m1911_3: true,
+    shotgun_3: true,
+    rpg_3: true,
+    flame_2: true,
+  },
+});
+assert(upgP.maxHp === 175 && upgP.maxBombs === 12 && upgP.magnetRadius === 135, 'Hero skill tree stats failed');
+assert(upgP.jumpMult > 1.14 && upgP.speedUpgradeMult > 1.14, 'Hero jump/speed skill multipliers failed');
+assert(upgP.inventory.getEffectiveCfg(upgP.inventory.weapons[0]).pellets === 2, 'M1911 tier 3 double shot failed');
+assert(upgP.inventory.getEffectiveCfg(upgP.inventory.weapons[2]).burnDuration > 0, 'Shotgun tier 3 incendiary failed');
+assert(upgP.inventory.getEffectiveCfg(upgP.inventory.weapons[5]).pellets === 2, 'RPG tier 3 double rocket failed');
+assert(upgP.inventory.getEffectiveCfg(upgP.inventory.weapons[6]).flameStreams === 3, 'Flame tier 2 wide nozzle failed');
 
 const superTypes = [
   'super_dracula', 'super_black_knight', 'super_phantom_shadow',

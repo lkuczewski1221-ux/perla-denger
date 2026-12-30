@@ -140,17 +140,176 @@ export const POWERS_CONFIG = {
   ],
 };
 
-export const SHOP_CATALOG = [
-  { id: 'ammo_pack', name: 'Paczka Amunicji', desc: 'Uzupełnia amunicję wszystkich broni (dla P1 i P2)', cost: 250, currency: 'points', repeatable: true },
-  { id: 'garlic_ammo', name: 'Amunicja Czosnkowa (+15)', desc: '3× obrażenia przeciw nietoperzom i wampirom!', cost: 300, currency: 'points', repeatable: true },
-  { id: 'invinc_snack', name: 'Snak Nieśmiertelności', desc: '6 s pełnej złotej nietykalności (klawisz E / U)', cost: 450, currency: 'points', repeatable: true },
+export const SHOP_SUPPLIES = [
+  { id: 'ammo_pack', name: 'Paczka Amunicji', desc: 'Pełna amunicja wszystkich broni (P1 i P2)', cost: 120, currency: 'points', repeatable: true },
+  { id: 'team_heal', name: 'Królewska Karma (+HP)', desc: 'Pełne leczenie drużyny przed kolejną mapą', cost: 150, currency: 'points', repeatable: true },
+  { id: 'garlic_ammo', name: 'Amunicja Czosnkowa (+15)', desc: '3× obrażenia przeciw nietoperzom i wampirom!', cost: 180, currency: 'points', repeatable: true },
+  { id: 'invinc_snack', name: 'Snak Nieśmiertelności', desc: '6 s pełnej złotej nietykalności (E / U / Select)', cost: 300, currency: 'points', repeatable: true },
   { id: 'super_grenade', name: 'Super Koci Granat (+3)', desc: 'Ogromny wybuch 160 px (220 dmg) + 4 wtórne eksplozje!', cost: 1, currency: 'treasures', repeatable: true },
-  { id: 'upg_revolver_ap', name: 'Revolver: Przebicie Pancerza', desc: 'Pociski przebijają aż 3 wrogów naraz', cost: 650, currency: 'points', repeatable: false, upgradeKey: 'revolver_ap' },
-  { id: 'upg_ak47_gold', name: 'AK-47: Złoty Magazynek', desc: '+50% pojemności magazynka i szybszy ogień', cost: 700, currency: 'points', repeatable: false, upgradeKey: 'ak47_gold' },
-  { id: 'upg_shotgun_double', name: 'Shotgun: Podwójna Lufa', desc: '7 śrucin zamiast 5 i większy zasięg', cost: 750, currency: 'points', repeatable: false, upgradeKey: 'shotgun_double' },
-  { id: 'upg_flame_blue', name: 'Flamethrower: Niebieski Płomień', desc: '+35% zasięgu i wyższe obrażenia podpalenia', cost: 800, currency: 'points', repeatable: false, upgradeKey: 'flame_blue' },
-  { id: 'upg_minigun_turbo', name: 'Minigun: Turbo Silnik', desc: 'Brak rozkręcania lufy i znacznie mniejszy odrzut', cost: 850, currency: 'points', repeatable: false, upgradeKey: 'minigun_turbo' },
-  { id: 'upg_rpg_homing', name: 'RPG: System Namierzania', desc: 'Rakiety same skręcają w locie i ścigają wrogów/bossów!', cost: 900, currency: 'points', repeatable: false, upgradeKey: 'rpg_homing' },
+];
+
+// Simple 6-node Hero Skill Tree (applies to both Perła & Królik Welma!)
+export const HERO_SKILL_TREE = [
+  {
+    id: 'char_hp_1',
+    upgradeKey: 'char_hp_1',
+    icon: '❤️',
+    name: 'Wytrzymałość I',
+    desc: '+25 Max HP (125 HP)',
+    cost: 350,
+    currency: 'points',
+    requires: [],
+    col: 0,
+    row: 0,
+  },
+  {
+    id: 'char_hp_2',
+    upgradeKey: 'char_hp_2',
+    icon: '💖',
+    name: 'Stalowe Życia II',
+    desc: '+50 Max HP (aż 175 HP!)',
+    cost: 850,
+    currency: 'points',
+    requires: ['char_hp_1'],
+    col: 1,
+    row: 0,
+  },
+  {
+    id: 'char_jump',
+    upgradeKey: 'char_jump',
+    icon: '🦘',
+    name: 'Sprężyste Łapki',
+    desc: '+15% wyższy skok (P1 i P2)',
+    cost: 450,
+    currency: 'points',
+    requires: [],
+    col: 0,
+    row: 1,
+  },
+  {
+    id: 'char_bombs',
+    upgradeKey: 'char_bombs',
+    icon: '💣',
+    name: 'Wielki Plecak',
+    desc: '+4 maks. Koty-Bomby (razem 12)',
+    cost: 550,
+    currency: 'points',
+    requires: ['char_jump'],
+    col: 1,
+    row: 1,
+  },
+  {
+    id: 'char_speed',
+    upgradeKey: 'char_speed',
+    icon: '⚡',
+    name: 'Kocie Turbo',
+    desc: '+15% szybkości biegu i wspinaczki',
+    cost: 450,
+    currency: 'points',
+    requires: [],
+    col: 0,
+    row: 2,
+  },
+  {
+    id: 'char_magnet',
+    upgradeKey: 'char_magnet',
+    icon: '🧲',
+    name: 'Magnes na Znajdźki',
+    desc: 'Przyciąga znajdźki i apteczki (135 px)',
+    cost: 650,
+    currency: 'points',
+    requires: ['char_speed'],
+    col: 1,
+    row: 2,
+  },
+];
+
+// 3 Upgrade Tiers for EACH of the 7 Weapons (21 upgrades total!)
+export const WEAPON_UPGRADE_TREE = [
+  {
+    weaponId: 'm1911',
+    weaponName: 'M1911',
+    color: '#ffe082',
+    tiers: [
+      { id: 'm1911_1', upgradeKey: 'm1911_1', name: 'Szybki Zamek', desc: '+30% szybszy ogień', cost: 250, requires: [] },
+      { id: 'm1911_2', upgradeKey: 'm1911_2', name: 'Ciężkie Naboje', desc: '+8 dmg (26 dmg)', cost: 550, requires: ['m1911_1'] },
+      { id: 'm1911_3', upgradeKey: 'm1911_3', name: 'Podwójny Strzał', desc: '2 pociski naraz!', cost: 1100, requires: ['m1911_2'] },
+    ],
+  },
+  {
+    weaponId: 'revolver',
+    weaponName: 'Revolver',
+    color: '#ffd43b',
+    tiers: [
+      { id: 'revolver_1', upgradeKey: 'revolver_1', name: 'Szybki Bębenek', desc: '+25% szybszy strzał', cost: 350, requires: [] },
+      { id: 'revolver_2', upgradeKey: 'revolver_2', legacyKey: 'revolver_ap', name: 'Przebicie Pancerza', desc: 'Przebija 3 wrogów!', cost: 700, requires: ['revolver_1'] },
+      { id: 'revolver_3', upgradeKey: 'revolver_3', name: 'Złota Magnum', desc: '+25 dmg (70 dmg!)', cost: 1300, requires: ['revolver_2'] },
+    ],
+  },
+  {
+    weaponId: 'shotgun',
+    weaponName: 'Shotgun',
+    color: '#ff922b',
+    tiers: [
+      { id: 'shotgun_1', upgradeKey: 'shotgun_1', name: 'Szybka Pompka', desc: '+25% szybszy ogień', cost: 400, requires: [] },
+      { id: 'shotgun_2', upgradeKey: 'shotgun_2', legacyKey: 'shotgun_double', name: 'Podwójna Lufa', desc: '7 śrucin + zasięg', cost: 800, requires: ['shotgun_1'] },
+      { id: 'shotgun_3', upgradeKey: 'shotgun_3', name: 'Śrut Zapalający', desc: 'Podpala trafionych!', cost: 1450, requires: ['shotgun_2'] },
+    ],
+  },
+  {
+    weaponId: 'ak47',
+    weaponName: 'AK-47',
+    color: '#e8a849',
+    tiers: [
+      { id: 'ak47_1', upgradeKey: 'ak47_1', legacyKey: 'ak47_gold', name: 'Złoty Magazynek', desc: '+50% ammo + ogień', cost: 400, requires: [] },
+      { id: 'ak47_2', upgradeKey: 'ak47_2', name: 'Chrupki Premium', desc: '+7 dmg (27 dmg!)', cost: 850, requires: ['ak47_1'] },
+      { id: 'ak47_3', upgradeKey: 'ak47_3', name: 'Stabilizator', desc: 'Prawie zerowy rozrzut', cost: 1500, requires: ['ak47_2'] },
+    ],
+  },
+  {
+    weaponId: 'minigun',
+    weaponName: 'Minigun',
+    color: '#74c0fc',
+    tiers: [
+      { id: 'minigun_1', upgradeKey: 'minigun_1', legacyKey: 'minigun_turbo', name: 'Turbo Silnik', desc: 'Brak rozkręcania', cost: 500, requires: [] },
+      { id: 'minigun_2', upgradeKey: 'minigun_2', name: 'Taśma Gigant', desc: '+50% maks. amunicji', cost: 950, requires: ['minigun_1'] },
+      { id: 'minigun_3', upgradeKey: 'minigun_3', name: 'Przeciwpancerne', desc: '+5 dmg + przebicie', cost: 1650, requires: ['minigun_2'] },
+    ],
+  },
+  {
+    weaponId: 'rpg',
+    weaponName: 'RPG',
+    color: '#ff6b6b',
+    tiers: [
+      { id: 'rpg_1', upgradeKey: 'rpg_1', legacyKey: 'rpg_homing', name: 'Namierzanie', desc: 'Rakiety ścigają cel!', cost: 600, requires: [] },
+      { id: 'rpg_2', upgradeKey: 'rpg_2', name: 'Mega Głowica', desc: '+40% zasięg, +35 dmg', cost: 1150, requires: ['rpg_1'] },
+      { id: 'rpg_3', upgradeKey: 'rpg_3', name: 'Podwójna Salwa', desc: '2 rakiety naraz!', cost: 1900, requires: ['rpg_2'] },
+    ],
+  },
+  {
+    weaponId: 'flamethrower',
+    weaponName: 'Ogień',
+    color: '#ff7b00',
+    tiers: [
+      { id: 'flame_1', upgradeKey: 'flame_1', legacyKey: 'flame_blue', name: 'Niebieski Płomień', desc: '+35% zasięgu + dmg', cost: 550, requires: [] },
+      { id: 'flame_2', upgradeKey: 'flame_2', name: 'Szeroka Dysza', desc: '3 strumienie ognia!', cost: 1050, requires: ['flame_1'] },
+      { id: 'flame_3', upgradeKey: 'flame_3', name: 'Smoczy Żar', desc: '+50% czasu i DoT!', cost: 1750, requires: ['flame_2'] },
+    ],
+  },
+];
+
+export const SHOP_CATALOG = [
+  ...SHOP_SUPPLIES,
+  ...HERO_SKILL_TREE.map((s) => ({ ...s, repeatable: false })),
+  ...WEAPON_UPGRADE_TREE.flatMap((w) =>
+    w.tiers.map((t) => ({
+      ...t,
+      name: `${w.weaponName}: ${t.name}`,
+      currency: 'points',
+      repeatable: false,
+      weaponId: w.weaponId,
+    }))
+  ),
 ];
 
 export const FREEPLAY_CONFIG = {

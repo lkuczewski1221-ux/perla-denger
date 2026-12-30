@@ -454,16 +454,16 @@ export class MovingPlatform {
 }
 
 // =========================================================================
-// LAVA POOL ('L') — Bubbling glowing lava that triggers Cheerful Ghost!
+// LAVA POOL ('L') — Mario-style recessed lava trough in the floor!
 // =========================================================================
 export class LavaPool {
   constructor(c, r) {
     this.c = c;
     this.r = r;
     this.x = c * TILE_SIZE;
-    this.y = r * TILE_SIZE + 8;
+    this.y = r * TILE_SIZE + 5;
     this.w = TILE_SIZE;
-    this.h = TILE_SIZE - 8;
+    this.h = TILE_SIZE - 5;
     this.time = Math.random() * 6;
   }
 
@@ -475,7 +475,8 @@ export class LavaPool {
       if (rectsOverlap(p, this)) {
         if (p.hasInvincibility) {
           // Golden star invincibility lets you bounce harmlessly across lava!
-          p.vy = -380;
+          p.vy = -420;
+          p.y = Math.min(p.y, this.y - p.h);
           if (world) world.spawnParticles(p.x + p.w / 2, this.y, '#ffe066', 6, 120);
         } else if (world && world.onPlayerTouchLava) {
           world.onPlayerTouchLava(p, p.x + p.w / 2, this.y);
@@ -486,22 +487,31 @@ export class LavaPool {
 
   render(ctx) {
     const x = this.x;
+    const topY = this.r * TILE_SIZE;
     const y = this.y;
     const wave = Math.sin(this.time + this.c * 0.9) * 2;
 
-    // Deep glowing magma base
-    ctx.fillStyle = '#c92a2a';
+    // Dark recessed pit interior shadow above liquid surface
+    ctx.fillStyle = '#1b0b0c';
+    ctx.fillRect(x, topY, this.w, 6);
+
+    // Deep glowing magma filling the recessed trough
+    ctx.fillStyle = '#b5171e';
     ctx.fillRect(x, y, this.w, this.h);
     ctx.fillStyle = '#f76707';
     ctx.fillRect(x, y + wave * 0.4, this.w, 10);
     ctx.fillStyle = '#ffd43b';
-    ctx.fillRect(x + 2, y + wave * 0.4, this.w - 4, 3);
+    ctx.fillRect(x, y + wave * 0.4, this.w, 3);
 
-    // Animated lava bubble
+    // Warm glow shining upward out of the sunken lava pit
+    ctx.fillStyle = 'rgba(255, 146, 43, 0.22)';
+    ctx.fillRect(x, topY - 8, this.w, 13);
+
+    // Animated rising lava bubble
     const bPhase = (this.time * 0.65 + this.c * 0.37) % 1;
     const bx = x + 8 + ((this.c * 13) % 16);
-    const by = y + 6 - bPhase * 7;
-    const br = bPhase < 0.7 ? 2.5 + bPhase * 2 : 1.5;
+    const by = y + 5 - bPhase * 10;
+    const br = bPhase < 0.7 ? 2.2 + bPhase * 2 : 1.4;
     ctx.fillStyle = '#fff3bf';
     ctx.beginPath();
     ctx.arc(bx, by, br, 0, Math.PI * 2);

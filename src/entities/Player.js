@@ -19,9 +19,14 @@ export class Player {
     this.characterId = options.characterId || 'perla'; // 'perla' | 'welma'
     this.displayName = this.characterId === 'welma' ? 'Welma' : 'Perła';
     this.canWallClimb = this.characterId !== 'welma';
-    this.jumpMult = this.characterId === 'welma' ? WELMA_CONFIG.jumpMultiplier : 1.0;
+    this.baseJumpMult = this.characterId === 'welma' ? WELMA_CONFIG.jumpMultiplier : 1.0;
+    this.jumpMult = this.baseJumpMult;
+    this.speedUpgradeMult = 1.0;
+    this.magnetRadius = 0;
     this.maxAirJumps = this.characterId === 'welma' ? WELMA_CONFIG.maxAirJumps : 0;
     this.airJumpsLeft = this.maxAirJumps;
+    this.padAimActive = false;
+    this.padAimAngle = 0;
 
     this.x = x;
     this.y = y;
@@ -59,6 +64,7 @@ export class Player {
     this.onionGasCooldown = 0;
 
     this.inventory = new WeaponInventory(options);
+    this.applyHeroUpgrades(options.upgrades || {});
 
     this.fireTimer = 0;
     this.muzzleFlash = 0;
@@ -184,6 +190,19 @@ export class Player {
 
   activateWings() {
     this.hasWings = true;
+  }
+
+  applyHeroUpgrades(upgrades = {}) {
+    const prevMaxHp = this.maxHp;
+    const hpBonus = (upgrades.char_hp_1 ? 25 : 0) + (upgrades.char_hp_2 ? 50 : 0);
+    this.maxHp = PLAYER_CONFIG.maxHp + hpBonus;
+    if (this.maxHp > prevMaxHp) {
+      this.hp = Math.min(this.maxHp, this.hp + (this.maxHp - prevMaxHp));
+    }
+    this.jumpMult = this.baseJumpMult * (upgrades.char_jump ? 1.15 : 1.0);
+    this.speedUpgradeMult = upgrades.char_speed ? 1.15 : 1.0;
+    this.maxBombs = PLAYER_CONFIG.maxBombs + (upgrades.char_bombs ? 4 : 0);
+    this.magnetRadius = upgrades.char_magnet ? 135 : 0;
   }
 
   resetLevelPowers() {
@@ -353,7 +372,7 @@ export class Player {
       }
     }
 
-    let speed = PLAYER_CONFIG.baseSpeed;
+    let speed = PLAYER_CONFIG.baseSpeed * this.speedUpgradeMult;
     if (this.crouching) speed *= PLAYER_CONFIG.crouchMultiplier;
     else if (sprinting) speed *= PLAYER_CONFIG.sprintMultiplier;
     if (this.hasCatnip) speed *= CATNIP_CONFIG.speedMult;
@@ -395,7 +414,7 @@ export class Player {
         (this.onGround && wantsClimbUp))
     ) {
       this.climbing = true;
-      const climbSpeed = PLAYER_CONFIG.wallClimbSpeed * (this.hasCatnip ? 1.25 : 1);
+      const climbSpeed = PLAYER_CONFIG.wallClimbSpeed * this.speedUpgradeMult * (this.hasCatnip ? 1.25 : 1);
       if (wantsClimbUp) this.vy = -climbSpeed;
       else if (wantsDown) this.vy = climbSpeed;
       else this.vy = 18;
@@ -507,13 +526,22 @@ export class Player {
       return;
     }
 
+    // Track left-joystick 360-degree aiming direction for Pad shooting & sight reticle!
+    if (input.aimDir) {
+      this.padAimActive = true;
+      this.padAimAngle = Math.atan2(input.aimDir.y, input.aimDir.x);
+    } else {
+      this.padAimActive = false;
+      this.padAimAngle = this.facing >= 0 ? 0 : Math.PI;
+    }
+
     const shouldFire = wCfg.automatic ? freshPress || holding : freshPress;
     if (shouldFire) {
-      this._fireCurrentWeapon(input.aimWithMouse, input.mouse, camera, world, freshPress);
+      this._fireCurrentWeapon(input.aimWithMouse, input.mouse, camera, world, freshPress, input.aimDir);
     }
   }
 
-  _fireCurrentWeapon(aimWithMouse, mouse, camera, world, isFreshPress) {
+  _fireCurrentWeapon(aimWithMouse, mouse, camera, world, isFreshPress, aimDir = null) {
     if (this.fireTimer > 0) return;
     const usingGarlic = this.useGarlic && this.garlicAmmo > 0;
     if (!usingGarlic && !this.inventory.hasAmmoForCurrent()) {
@@ -542,10 +570,13 @@ export class Player {
       const worldMouseY = mouse.y + camera.y;
       baseAngle = Math.atan2(worldMouseY - cy, worldMouseX - cx);
       this.facing = Math.cos(baseAngle) >= 0 ? 1 : -1;
+    } else if (aimDir) {
+      baseAngle = Math.atan2(aimDir.y, aimDir.x);
+      if (Math.abs(aimDir.x) > 0.22) this.facing = aimDir.x >= 0 ? 1 : -1;
     }
 
     const spreadRad = (wCfg.spreadDeg * Math.PI) / 180;
-    const count = wCfg.isFlamethrower ? 2 : wCfg.pellets;
+    const count = wCfg.isFlamethrower ? (wCfg.flameStreams || 2) : wCfg.pellets;
     for (let i = 0; i < count; i++) {
       let angOffset = 0;
       if (wCfg.pellets > 1) {
@@ -588,7 +619,7 @@ export class Player {
     else audio.shootWeapon(wCfg.id);
   }
 
-  _computeBombThrowVelocity(aimMode, mouse, camera, chargeRatio) {
+  _computeBombThrowVelocity(aimMode, mouse, camera, chargeRatio, aimDir = null) {
     const speed =
       CAT_BOMB_CONFIG.minThrowSpeed +
       (CAT_BOMB_CONFIG.maxThrowSpeed - CAT_BOMB_CONFIG.minThrowSpeed) * chargeRatio;
@@ -602,6 +633,12 @@ export class Player {
       const dy = worldMouseY - cy;
       const ang = Math.atan2(dy, dx);
       this.facing = dx >= 0 ? 1 : -1;
+      return { vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed - 95 };
+    }
+
+    if (aimDir) {
+      const ang = Math.atan2(aimDir.y, aimDir.x);
+      if (Math.abs(aimDir.x) > 0.22) this.facing = aimDir.x >= 0 ? 1 : -1;
       return { vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed - 95 };
     }
 
@@ -632,7 +669,7 @@ export class Player {
       if (releaseMode || !input.bombHeld) {
         const mode = releaseMode || this.bombAimMode;
         const chargeRatio = Math.min(1, this.bombChargeTime / CAT_BOMB_CONFIG.maxChargeTime);
-        const vel = this._computeBombThrowVelocity(mode, input.mouse, camera, chargeRatio);
+        const vel = this._computeBombThrowVelocity(mode, input.mouse, camera, chargeRatio, input.aimDir);
         this.chargingBomb = false;
         this.bombChargeTime = 0;
 
@@ -778,6 +815,27 @@ export class Player {
       this._renderBombArc(ctx, input, camera);
     }
 
+    // Crisp retro aiming reticle when aiming with Left Joystick on Gamepad!
+    if (this.padAimActive) {
+      const acx = this.x + this.w / 2;
+      const acy = this.y + this.h * 0.52;
+      const rx = acx + Math.cos(this.padAimAngle) * 44;
+      const ry = acy + Math.sin(this.padAimAngle) * 44;
+      ctx.save();
+      ctx.strokeStyle = this.isWelma ? 'rgba(255, 135, 135, 0.85)' : 'rgba(255, 224, 102, 0.9)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(rx - 9, ry); ctx.lineTo(rx - 4, ry);
+      ctx.moveTo(rx + 4, ry); ctx.lineTo(rx + 9, ry);
+      ctx.moveTo(rx, ry - 9); ctx.lineTo(rx, ry - 4);
+      ctx.moveTo(rx, ry + 4); ctx.lineTo(rx, ry + 9);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (this.iframeTimer > 0 && Math.floor(this.iframeTimer * 20) % 2 === 0) {
       return;
     }
@@ -903,7 +961,7 @@ export class Player {
 
   _renderBombArc(ctx, input, camera) {
     const chargeRatio = Math.min(1, this.bombChargeTime / CAT_BOMB_CONFIG.maxChargeTime);
-    const vel = this._computeBombThrowVelocity(this.bombAimMode, input.mouse, camera, chargeRatio);
+    const vel = this._computeBombThrowVelocity(this.bombAimMode, input.mouse, camera, chargeRatio, input.aimDir);
     const sx = this.x + this.w / 2;
     const sy = this.y + this.h * 0.35;
 

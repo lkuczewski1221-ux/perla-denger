@@ -35,17 +35,29 @@ export class WeaponInventory {
     this.upgrades = upgrades || {};
   }
 
+  _has(key, legacyKey = null) {
+    const u = this.upgrades || {};
+    return !!(u[key] || (legacyKey && u[legacyKey]));
+  }
+
   applyUpgrade(key) {
     this.upgrades[key] = true;
-    if (key === 'ak47_gold') {
+    if (key === 'ak47_1' || key === 'ak47_gold') {
       const ak = this.weapons.find((w) => w.cfg.id === 'ak47');
       if (ak && ak.unlocked) ak.ammo = this.getMaxAmmo(ak);
+    }
+    if (key === 'minigun_2') {
+      const mg = this.weapons.find((w) => w.cfg.id === 'minigun');
+      if (mg && mg.unlocked) mg.ammo = this.getMaxAmmo(mg);
     }
   }
 
   getMaxAmmo(entry) {
     if (entry.cfg.infiniteAmmo) return Infinity;
-    if (entry.cfg.id === 'ak47' && this.upgrades.ak47_gold) {
+    if (entry.cfg.id === 'ak47' && this._has('ak47_1', 'ak47_gold')) {
+      return Math.round(entry.cfg.maxAmmo * 1.5);
+    }
+    if (entry.cfg.id === 'minigun' && this._has('minigun_2')) {
       return Math.round(entry.cfg.maxAmmo * 1.5);
     }
     return entry.cfg.maxAmmo;
@@ -53,35 +65,111 @@ export class WeaponInventory {
 
   getEffectiveCfg(entry = this.current) {
     const base = entry.cfg;
-    const upg = this.upgrades || {};
-    const eff = { ...base, maxAmmo: this.getMaxAmmo(entry), pierceCount: base.pierceWeak ? 1 : 0, homing: false, blueFlame: false, lifeMult: 1 };
+    const eff = {
+      ...base,
+      maxAmmo: this.getMaxAmmo(entry),
+      pierceCount: base.pierceWeak ? 1 : 0,
+      homing: false,
+      blueFlame: false,
+      lifeMult: 1,
+      flameStreams: base.isFlamethrower ? 2 : 0,
+    };
 
-    if (base.id === 'ak47' && upg.ak47_gold) {
-      eff.cooldown = base.cooldown * 0.76;
-      eff.color = '#ffd43b';
+    // M1911 (3 tiers)
+    if (base.id === 'm1911') {
+      if (this._has('m1911_1')) eff.cooldown = base.cooldown * 0.7;
+      if (this._has('m1911_2')) eff.damage = base.damage + 8;
+      if (this._has('m1911_3')) {
+        eff.pellets = 2;
+        eff.spreadDeg = 4.5;
+      }
     }
-    if (base.id === 'shotgun' && upg.shotgun_double) {
-      eff.pellets = 7;
-      eff.lifeMult = 1.45;
+
+    // Revolver (3 tiers)
+    if (base.id === 'revolver') {
+      if (this._has('revolver_1')) eff.cooldown = base.cooldown * 0.75;
+      if (this._has('revolver_2', 'revolver_ap')) {
+        eff.pierceCount = 3;
+        eff.pierceAny = true;
+      }
+      if (this._has('revolver_3')) {
+        eff.damage = base.damage + 25;
+        eff.color = '#ffe066';
+      }
     }
-    if (base.id === 'minigun' && upg.minigun_turbo) {
-      eff.spinUpTime = 0;
-      eff.recoil = Math.round(base.recoil * 0.35);
+
+    // Shotgun (3 tiers)
+    if (base.id === 'shotgun') {
+      if (this._has('shotgun_1')) eff.cooldown = base.cooldown * 0.75;
+      if (this._has('shotgun_2', 'shotgun_double')) {
+        eff.pellets = 7;
+        eff.lifeMult = 1.45;
+      }
+      if (this._has('shotgun_3')) {
+        eff.burnDamage = 4;
+        eff.burnInterval = 0.4;
+        eff.burnDuration = 1.8;
+        eff.color = '#ff6b6b';
+      }
     }
-    if (base.id === 'flamethrower' && upg.flame_blue) {
-      eff.range = Math.round(base.range * 1.35);
-      eff.burnDamage = Math.round(base.burnDamage * 1.6);
-      eff.damage = base.damage + 2;
-      eff.blueFlame = true;
-      eff.color = '#3bc9db';
+
+    // AK-47 (3 tiers)
+    if (base.id === 'ak47') {
+      if (this._has('ak47_1', 'ak47_gold')) {
+        eff.cooldown = base.cooldown * 0.76;
+        eff.color = '#ffd43b';
+      }
+      if (this._has('ak47_2')) eff.damage = base.damage + 7;
+      if (this._has('ak47_3')) {
+        eff.spreadDeg = 0.4;
+        eff.recoil = Math.round(base.recoil * 0.25);
+      }
     }
-    if (base.id === 'revolver' && upg.revolver_ap) {
-      eff.pierceCount = 3;
-      eff.pierceAny = true;
+
+    // Minigun (3 tiers)
+    if (base.id === 'minigun') {
+      if (this._has('minigun_1', 'minigun_turbo')) {
+        eff.spinUpTime = 0;
+        eff.recoil = Math.round(base.recoil * 0.35);
+      }
+      if (this._has('minigun_3')) {
+        eff.damage = base.damage + 5;
+        eff.pierceCount = 2;
+        eff.color = '#a5d8ff';
+      }
     }
-    if (base.id === 'rpg' && upg.rpg_homing) {
-      eff.homing = true;
+
+    // RPG (3 tiers)
+    if (base.id === 'rpg') {
+      if (this._has('rpg_1', 'rpg_homing')) eff.homing = true;
+      if (this._has('rpg_2')) {
+        eff.blastRadius = Math.round(base.blastRadius * 1.4);
+        eff.damage = base.damage + 35;
+      }
+      if (this._has('rpg_3')) {
+        eff.pellets = 2;
+        eff.spreadDeg = 8;
+      }
     }
+
+    // Flamethrower (3 tiers)
+    if (base.id === 'flamethrower') {
+      if (this._has('flame_1', 'flame_blue')) {
+        eff.range = Math.round(base.range * 1.35);
+        eff.burnDamage = Math.round(base.burnDamage * 1.6);
+        eff.damage = base.damage + 2;
+        eff.blueFlame = true;
+        eff.color = '#3bc9db';
+      }
+      if (this._has('flame_2')) {
+        eff.flameStreams = 3;
+      }
+      if (this._has('flame_3')) {
+        eff.burnDuration = base.burnDuration * 1.5;
+        eff.burnDamage = Math.round(eff.burnDamage * 1.5);
+      }
+    }
+
     return eff;
   }
 
